@@ -144,20 +144,43 @@ kbd{display:inline-block;min-width:34px;padding:4px 9px;border-radius:8px;backgr
 .mbtn{padding:13px;border-radius:14px;font-size:19px;background:#eef3fb;color:var(--ink)}
 .mbtn.pri{background:var(--blue);color:#fff;box-shadow:0 4px 0 var(--blue2)}
 .mbtn:hover{filter:brightness(1.04)}
-.res{min-width:min(640px,92vw)}
-.res-top{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:10px}
-.res-top .big{font-size:72px;line-height:1}
+/* 결과 화면: 왼쪽 순위표, 오른쪽은 3D 시상대 */
+#result{display:block;background:none}
+.res{position:absolute;left:3vw;top:50%;transform:translateY(-50%);width:min(44vw,620px);max-height:94vh;overflow:auto;background:rgba(255,255,255,.95);border-radius:24px;padding:18px 22px;box-shadow:var(--shadow);word-break:keep-all}
+.res h2{font-family:"Black Han Sans";font-size:30px;margin:0}
+.res-top{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+.res-top .big{font-size:58px;line-height:1;white-space:nowrap}
 .res-top .big.gold{color:#f2b100}.res-top .big.silver{color:#8a99b5}.res-top .big.bronze{color:#d07a3a}
-.restable{width:100%;border-collapse:collapse;font-size:16px;margin-bottom:16px}
-.restable td{padding:7px 8px;border-bottom:1px solid #edf1f8}
-.restable tr.me td{background:#eef5ff}
-.restable td:first-child{width:40px;text-align:center;font-family:"Black Han Sans";font-size:20px}
+.restable{width:100%;border-collapse:collapse;font-size:17px;margin-bottom:12px}
+.restable th{font-weight:400;font-size:13px;color:#7a88a8;text-align:left;padding:2px 8px}.restable th:last-child{text-align:right}
+.restable td{padding:3px 8px;height:40px;border-bottom:1px solid #edf1f8}
+.restable tr.me td{background:#fff3c9}
+.restable td:first-child{width:52px;text-align:center;font-family:"Black Han Sans";font-size:21px}
 .restable td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .restable i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
-.myrec{display:flex;gap:10px;justify-content:center;margin-bottom:14px;flex-wrap:wrap}
-.myrec div{background:#f4f8ff;border-radius:12px;padding:7px 12px;font-size:14px;color:var(--ink2)}
-.myrec b{color:var(--ink);font-size:17px;margin-left:4px}
+.teamres{margin:0 0 8px;display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.teamres .banner{grid-column:1/3}
 .mrow{display:flex;gap:9px}.mrow .mbtn{flex:1}
+.rcount{position:absolute;right:3vw;bottom:3vh;color:#fff;font-size:20px;background:rgba(10,20,45,.6);padding:8px 18px;border-radius:99px}
+.ptitle3{position:absolute;right:3vw;top:3vh;width:46vw;text-align:center;color:#fff;font-family:"Black Han Sans";font-size:clamp(30px,5vh,54px);text-shadow:0 4px 0 rgba(0,0,0,.3);white-space:nowrap}
+
+/* 로딩 화면 */
+#loadScreen{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:linear-gradient(180deg,#1f8fe8,#2bb4f0);color:#fff;word-break:keep-all;text-align:center}
+#loadScreen h2{font-family:"Black Han Sans";font-size:clamp(34px,7vh,64px);font-weight:400;text-shadow:0 4px 0 rgba(0,0,0,.25);margin:14px 0 2px}
+#loadScreen canvas{width:min(46vw,460px);border-radius:20px;border:5px solid #fff;box-shadow:var(--shadow)}
+#loadScreen p{font-size:18px;opacity:.95}
+.lbar{width:min(60vw,520px);height:18px;border-radius:99px;background:rgba(10,20,45,.35);border:3px solid #fff;overflow:hidden;margin:20px auto 12px}.lbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffe14f,#ffb01f)}
+/* 출발선 레이서 소개 */
+#intro{position:fixed;inset:0;z-index:10;pointer-events:none;color:#fff;word-break:keep-all}
+#intro::before,#intro::after{content:"";position:absolute;left:0;right:0;height:11vh;background:#0a1226}#intro::before{top:0}#intro::after{bottom:0}
+#introNames{position:absolute;left:0;right:0;bottom:13.5vh;display:flex;justify-content:center;gap:2vw}
+#introNames div{display:flex;align-items:center;gap:12px;background:rgba(10,18,38,.78);border-left:8px solid var(--c);padding:6px 22px 6px 14px;border-radius:10px;font-family:"Black Han Sans";font-size:clamp(20px,3.8vh,40px);white-space:nowrap;animation:slide .25s ease-out}
+#introNames small{font-family:"Jua";font-size:.55em;opacity:.85}
+@keyframes slide{from{transform:translateX(40px);opacity:0}}
+/* 내 캐릭터 머리 위 문구 (카운트다운 숫자 · 완주) */
+#hHead{position:absolute;left:0;top:0;white-space:nowrap}
+#hHead span{display:block;transform:translate(-50%,-100%);font-size:calc(var(--u)*15);line-height:1;color:#ffd23f;-webkit-text-stroke:calc(var(--u)*.9) #14213d;paint-order:stroke fill;text-shadow:0 calc(var(--u)*.8) 0 rgba(0,0,0,.35);animation:headpop .28s cubic-bezier(.2,1.6,.4,1)}
+#hHead.done span{color:#5fff9b;font-size:calc(var(--u)*12)}
+@keyframes headpop{0%{transform:translate(-50%,-100%) scale(2);opacity:0}100%{transform:translate(-50%,-100%) scale(1);opacity:1}}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#0d1b33;color:#fff;font-size:22px;z-index:50}
 .face-svg{display:inline-block;width:42px;height:42px;vertical-align:middle}.face-svg svg{width:100%;height:100%}.restable .face-svg{width:30px;height:30px;margin-right:6px}
 
@@ -261,6 +284,7 @@ kbd{display:inline-block;min-width:34px;padding:4px 9px;border-radius:8px;backgr
  <div class="pop" id="hPop"></div>
  <div class="warn hide" id="hWarn">역주행!</div>
  <div class="retire hide" id="hRetire"></div>
+ <div id="hHead" class="hide"><span></span></div>
  <div id="hAttack" class="hide"><i></i><i></i><i></i></div>
 </div>
 
@@ -268,14 +292,21 @@ kbd{display:inline-block;min-width:34px;padding:4px 9px;border-radius:8px;backgr
 <div id="pause" class="modal hide"><div class="mcard"><h2>일시정지</h2><div class="mbtns">
  <button class="mbtn pri" id="pResume">계속하기</button><button class="mbtn" id="pRestart">다시 시작</button><button class="mbtn" id="pHelp">조작법</button><button class="mbtn" id="pMenu">메뉴로</button></div></div></div>
 
+<!-- 로딩 -->
+<div id="loadScreen" class="hide"><div><canvas width="300" height="168" id="lMap"></canvas><h2 id="lName"></h2><p id="lSub"></p><div class="lbar"><i id="lBar"></i></div><p id="lTip"></p></div></div>
+<!-- 레이서 소개 -->
+<div id="intro" class="hide"><div id="introNames"></div></div>
 <!-- 결과 -->
-<div id="result" class="modal hide"><div class="mcard res">
- <div class="res-top"><b class="big" id="rRank">1위</b><div><h2 id="rTitle" style="margin:0;text-align:left">우승!</h2><div id="rTrack" style="color:#7a88a8"></div></div></div>
- <div class="teamres hide" id="rTeams"></div>
- <div class="myrec" id="rMine"></div>
- <table class="restable" id="rTable"></table>
- <div class="mrow"><button class="mbtn pri" id="rAgain">한 번 더</button><button class="mbtn" id="rMenu">메뉴로</button></div>
-</div></div>
+<div id="result" class="modal hide">
+ <div class="res">
+  <div class="res-top"><b class="big" id="rRank">1위</b><div><h2 id="rTitle">우승!</h2><div id="rTrack" style="color:#7a88a8"></div></div></div>
+  <div class="teamres hide" id="rTeams"></div>
+  <table class="restable" id="rTable"></table>
+  <div class="mrow"><button class="mbtn pri" id="rMenu">대기실로</button><button class="mbtn" id="rAgain">한 번 더</button></div>
+ </div>
+ <div class="ptitle3">시상식</div>
+ <div class="rcount" id="rCount"></div>
+</div>
 
 <div id="loading">불러오는 중…</div>
 
@@ -323,6 +354,15 @@ const CONFIG={
   RELEASE:36,            // 남은 회전이 이 각도(°) 아래면 키를 놓음
  },
  boost:{ ACCEL:2.6, DRIFT_LOSS:0.5 }, // 게이지 부스터: 가속 배율 / 드리프트 감속 비율. 세기·시간은 KARTS의 bPow·bDur
+ flow:{                  // 한 판 흐름(초)
+  LOADING:1.6,           // 로딩 화면 최소 시간
+  INTRO:4,               // 출발선 레이서 소개
+  COUNT:3,               // 카운트다운 3→2→1
+  END_WAIT:10,           // 1등 도착 후 경기 종료까지
+  END_MSG:2.4,           // "경기 종료" 문구
+  RESULT:15,             // 결과 화면 (0이 되면 대기실로)
+  FINISH_SPEED:0.55,     // 완주한 카트의 서행 속도 비율
+ },
  camera:{
   DIST:4.4, HEIGHT:2.4,  // 카트와의 거리·높이
   BOOST_BACK:1.3,        // 부스터 때 뒤로 물러나는 거리
@@ -676,6 +716,7 @@ function vmaxEff(r,ctx){
  if(r.boostT>0) v=k.vmax*k.bPow;
  else if(r.startBoostT>0) v=k.vmax*1.22;
  if(r.isBot||r.autoPilot) v*=DIFFS[r.diff].speed;
+ if(r.finished) v*=CONFIG.flow.FINISH_SPEED; // 완주한 카트는 서행
  return v*(1+(r.catchup||0));
 }
 /* 랩/진행도 */
@@ -837,7 +878,6 @@ function teamScores(order){
  return [...m.values()].sort((a,b)=>b.pts-a.pts||a.best-b.best);
 }
 const TRACK_CACHE=[];
-const RETIRE_SEC=10;
 function stepRace(R,dt,playerInput){
  if(R.over)return;
  const T=R.T, rs=R.rs;
@@ -869,7 +909,7 @@ function stepRace(R,dt,playerInput){
  const order=[...rs].sort((a,b)=>b.prog-a.prog); order.forEach((r,i)=>r.rank=i+1);
  if(R.firstFinishT<0&&rs.some(r=>r.finished)){ R.firstFinishT=R.t; }
  if(R.firstFinishT>=0){
-  R.retireLeft=Math.max(0,RETIRE_SEC-(R.t-R.firstFinishT));
+  R.retireLeft=Math.max(0,CONFIG.flow.END_WAIT-(R.t-R.firstFinishT));
   if(R.retireLeft<=0){ for(const r of rs) if(!r.finished){r.retired=true;r.finishT=R.t;r.vx=r.vz=0;} R.over=true; }
   if(rs.every(r=>r.finished||r.retired)) R.over=true;
  }
@@ -1154,7 +1194,7 @@ function avatarTexture(ci,dir){
 
 /* ---------- 3D 캐릭터 모델 (GLB) ---------- */
 const CHAR_FILES=["bazzi","dao","uni","mos","dizni","marid","ethi","kephi"];
-const CHAR_GLB=[];
+const CHAR_GLB=[];let CHARS_READY=false;
 function loadCharModels(onDone){
  if(!THREE.GLTFLoader){onDone&&onDone();return;}
  const ld=new THREE.GLTFLoader();let left=CHAR_FILES.length;
@@ -1388,24 +1428,27 @@ function updateInstFx(G,r,m,dt,t){
 }
 
 /* ---------- 카메라 ---------- */
-const CAM={x:0,y:5,z:-10,yaw:0,fov:72,back:0,init:false};
+const CAM={x:0,y:5,z:-10,yaw:0,fov:72,back:0,side:0,init:false};
 function updateCamera(r,dt,mode){
  const c=GFX.camera, spd=speedOf(r), course=spd>3?Math.atan2(r.vx,r.vz):r.h;
  // 카메라는 차체가 아니라 진행 방향(속도 벡터)을 따라간다 → 드리프트 때 카트가 비스듬히 보인다
  const C=CONFIG.camera, boosting=r.boostT>0||r.startBoostT>0;
  const target=Math.abs(angDiff(course,r.h))<1.7?course:r.h; // 후진할 때는 차체 방향
- if(!CAM.init){CAM.yaw=target;CAM.back=0;CAM.y=r.y+C.HEIGHT;}
+ if(!CAM.init){CAM.yaw=target;CAM.back=0;CAM.side=0;CAM.y=r.y+C.HEIGHT;}
  CAM.yaw+=angDiff(target,CAM.yaw)*Math.min(1,dt*C.FOLLOW);
  CAM.back+=((boosting?C.BOOST_BACK:0)-CAM.back)*Math.min(1,dt*5);
  const dist=C.DIST+Math.min(1.1,spd/40)+CAM.back, hgt=C.HEIGHT+Math.min(0.45,spd/80)+CAM.back*0.2;
- const tx=r.x-Math.sin(CAM.yaw)*dist, tz=r.z-Math.cos(CAM.yaw)*dist, ty=r.y+hgt;
+ // 완주하면 1초에 걸쳐 카트 옆으로 돌아가 3인칭 측면에서 비춘다
+ if(r.finished){CAM.side=Math.min(1,CAM.side+dt);if(!r.camSide)r.camSide=localCoord(GFX.world.T,r.idx,r.x,r.z)[1]>0?1:-1;}
+ const sd=CAM.side*CAM.side*(3-2*CAM.side), orbit=CAM.yaw+sd*(r.camSide||1)*1.95, D2=dist+(5.6-dist)*sd, H2=hgt+(1.7-hgt)*sd, ahead=9*(1-sd);
+ const tx=r.x-Math.sin(orbit)*D2, tz=r.z-Math.cos(orbit)*D2, ty=r.y+H2;
  // 좌우·앞뒤는 카트에 고정해 카트가 늘 화면 하단 중앙에 온다. 높이만 부드럽게
  CAM.init=true; CAM.x=tx; CAM.z=tz; CAM.y+=(ty-CAM.y)*Math.min(1,dt*8);
  // 지형 아래로 내려가지 않게
  if(GFX.world&&GFX.world.terrainH){const gh=GFX.world.terrainH(CAM.x,CAM.z)+1.2;if(CAM.y<gh)CAM.y=gh;}
  c.position.set(CAM.x,CAM.y,CAM.z);
- c.lookAt(r.x+Math.sin(CAM.yaw)*9,r.y+1.2,r.z+Math.cos(CAM.yaw)*9);
- const fovT=72+Math.min(8,spd/6)+(boosting?9:0);
+ c.lookAt(r.x+Math.sin(CAM.yaw)*ahead,r.y+1.2+sd*0.35,r.z+Math.cos(CAM.yaw)*ahead);
+ const fovT=(72+Math.min(8,spd/6)+(boosting?9:0))*(1-sd)+58*sd;
  CAM.fov+=(fovT-CAM.fov)*Math.min(1,dt*4); c.fov=CAM.fov; c.updateProjectionMatrix();
  // 그림자 카메라를 플레이어 주변으로
  GFX.sun.position.set(r.x+60,r.y+110,r.z+40); GFX.sun.target.position.set(r.x,r.y,r.z);
@@ -1498,7 +1541,7 @@ function buildMenu(){
  $("enterBtn").onclick=enterRoom; $("backMain").onclick=backToMain; $("mainHelp").onclick=openHelp;
  $("helpBtn").onclick=openHelp; $("helpClose").onclick=closeHelp; $("pHelp").onclick=openHelp;
  $("pResume").onclick=resumeGame; $("pRestart").onclick=()=>{hide("pause");startRace();}; $("pMenu").onclick=toMenu;
- $("rAgain").onclick=()=>{hide("result");if(SEL.char<0)pickRandChar();startRace();}; $("rMenu").onclick=toMenu;
+ $("rAgain").onclick=()=>{if(SEL.char<0)pickRandChar();startRace();}; $("rMenu").onclick=toMenu;
  refreshMenu();
 }
 function renderSlots(){
@@ -1597,15 +1640,54 @@ function renderPreview(dt){
 }
 
 /* ---------- 경기 ---------- */
+// 한 판: 대기실 → loading → intro → race → result → 대기실. 시간은 CONFIG.flow
+let phaseT=0, loadFrames=0;
+const TIPS=["드리프트가 끝나는 순간 ↑를 떼었다 다시 누르면 순간 부스터!","방향키를 계속 꺾으면 더 깊게 미끄러지지만 속도도 더 잃어요.","드리프트로 게이지를 채우면 부스터가 생겨요. Ctrl 또는 Z로 사용!","출발 직전(0.25초 전)에 ↑를 누르면 출발 부스터가 나가요.","벽에 부딪히면 R 키로 트랙에 복귀할 수 있어요."];
 function startRace(){
- if(STATE==="race")return;
+ if(STATE==="race"||STATE==="loading"||STATE==="intro"||teamCheck())return;
  clearKeys();
  initAudio(); if(SND.ctx&&SND.ctx.state==="suspended")SND.ctx.resume();
+ setEngine(0,false);$("speedlines").style.opacity=0;
+ const tr=TRACKS[SEL.track];drawTrackThumb($("lMap"),getTrack(SEL.track));$("lName").textContent=tr.name;$("lSub").textContent=tr.sub+" · "+SEL.laps+"바퀴 · "+(roomBotCount()+1)+"명";
+ $("lTip").textContent="TIP  "+TIPS[Math.floor(Math.random()*TIPS.length)];$("lBar").style.width="0";
+ hide("menu");hide("result");hide("pause");hide("hud");show("loadScreen");
+ STATE="loading";phaseT=0;loadFrames=0;
+}
+function stepLoading(dt){
+ phaseT+=dt;loadFrames++;
+ // 로딩 화면이 한 번 그려진 뒤, 캐릭터 모델까지 준비되면 장면을 만든다
+ if(loadFrames===3||(loadFrames>3&&!RACE_READY)){if(CHARS_READY||phaseT>8){buildRace();RACE_READY=true;}}
+ $("lBar").style.width=Math.min(RACE_READY?100:80,phaseT/CONFIG.flow.LOADING*100)+"%";
+ if(RACE_READY&&phaseT>=CONFIG.flow.LOADING){RACE_READY=false;startIntro();}
+}
+let RACE_READY=false;
+/* 출발선 레이서 소개: 뒷줄부터 앞줄까지 옆으로 훑는다 */
+function startIntro(){
+ const T=RACE.T,rows=new Map();
+ for(const r of RACE.rs){const s=-Math.round((T.N-r.idx)*T.step);if(!rows.has(s))rows.set(s,[]);rows.get(s).push(r);}
+ RACE.introRows=[...rows].sort((a,b)=>a[0]-b[0]);RACE.introAt=-1;
+ hide("loadScreen");show("intro");STATE="intro";phaseT=0;introCamera(0);
+}
+function introCamera(dt){
+ phaseT+=dt;const T=RACE.T,R=RACE.introRows,u=Math.min(1,phaseT/CONFIG.flow.INTRO),e=u*u*(3-2*u);
+ const s0=R[0][0]-1.5,s1=R[R.length-1][0]+1.5,s=s0+(s1-s0)*e;
+ const at=d=>{const i=(Math.round(d/T.step)+T.N*2)%T.N,al=d-Math.round(d/T.step)*T.step;return [T.x[i]+T.tx[i]*al,T.y[i],T.z[i]+T.tz[i]*al,-T.tz[i],T.tx[i],T.w[i]];};
+ const c=at(s+5.2),l=at(s-0.6),o=c[5]/2-1.1;
+ GFX.camera.position.set(c[0]+c[3]*o,c[1]+1.9,c[2]+c[4]*o);GFX.camera.lookAt(l[0]+l[3]*0.6,l[1]+1.0,l[2]+l[4]*0.6);
+ GFX.camera.fov=50;GFX.camera.updateProjectionMatrix();
+ GFX.sun.position.set(l[0]+60,l[1]+110,l[2]+40);GFX.sun.target.position.set(l[0],l[1],l[2]);
+ let k=0;R.forEach((r,i)=>{if(Math.abs(r[0]-s)<Math.abs(R[k][0]-s))k=i;});
+ if(k!==RACE.introAt){RACE.introAt=k;$("introNames").innerHTML=R[k][1].map(r=>`<div style="--c:${charColor(r.char,r.color)}">${r.isBot?r.name:"나"}<small>${KARTS[r.kart].name}</small></div>`).join("");}
+ if(u>=1&&dt>0)startCountdown();
+}
+function startCountdown(){
+ hide("intro");show("hud");clearKeys();CAM.init=false;STATE="race";accT=0;
+ RACE.countdown=CONFIG.flow.COUNT;updateCamera(RACE.rs[0],1/60);
+}
+function buildRace(){
  const charIdx=SEL.char<0?PV.randChar:SEL.char; // 랜덤이면 대기실 미리보기에 보인 캐릭터 그대로
- if(teamCheck())return;
  const bs=botsOf(),cfg={bots:bs,teams:SEL.mode===1?[SEL.color,...bs.map(b=>b.t)]:null};
  RACE=makeRace(SEL.track,SEL.laps,{kart:SEL.kart,char:charIdx,color:SEL.color},bs.length,2,SEL.mode,cfg);
- RACE.countdown=4.2; // READY 0.9초 + 3·2·1
  buildWorld(RACE.T);
  // 카트 메쉬
  clearRaceGraphics();
@@ -1618,15 +1700,15 @@ function startRace(){
  GFX.scene.add(SMOKE.pts); GFX.scene.add(FIRE.pts); GFX.scene.add(SKIDS.mesh);
  CAM.init=false; finishShown=false; resultTimer=-1; lastLap=0; RACE.cdShown=99;
  for(const r of RACE.rs){r.lastSkid=null;r.wallSeen=0;}
- prepMinimap();prepHUD();
- hide("menu");hide("result");hide("pause");show("hud");hide("hRetire");hide("hWarn");
- $("hPop").innerHTML="";
- STATE="race"; accT=0;
- updateCamera(RACE.rs[0],1/60);
+ prepMinimap();prepHUD();headMsg("");bigT=0;$("hCenter").className="center-msg hide";
+ hide("hRetire");hide("hWarn");$("hPop").innerHTML="";
+ clearPodium();
+ // 소개 화면 첫 프레임이 끊기지 않게 로딩 중에 셰이더를 미리 준비
+ GFX.renderer.compile(GFX.scene,GFX.camera);
 }
 function toMenu(){
- clearKeys();clearRaceGraphics();clearWorld();RACE=null;
- STATE="menu"; hide("hud");hide("pause");hide("result");show("menu");setEngine(0,false);
+ clearKeys();clearRaceGraphics();clearWorld();clearPodium();RACE=null;RACE_READY=false;
+ STATE="menu"; hide("loadScreen");hide("intro");hide("hud");hide("pause");hide("result");show("menu");setEngine(0,false);
  $("speedlines").style.opacity=0;
  pickRandChar(); PV.key=""; refreshMenu();
 }
@@ -1637,7 +1719,7 @@ function respawnPlayer(){const r=RACE.rs[0];if(r.finished||r.retired||RACE.over)
 
 function nameTag(text,color){
  const c=document.createElement("canvas");c.width=256;c.height=64;const g=c.getContext("2d");
- g.fillStyle="rgba(10,20,45,.6)";const w=Math.min(240,30+text.length*30);g.beginPath();g.roundRect?g.roundRect((256-w)/2,10,w,44,14):g.rect((256-w)/2,10,w,44);g.fill();
+ g.fillStyle="rgba(10,20,45,.6)";const w=Math.min(240,48+text.length*30);g.beginPath();g.roundRect?g.roundRect((256-w)/2,10,w,44,14):g.rect((256-w)/2,10,w,44);g.fill();
  g.fillStyle=color;g.beginPath();g.arc((256-w)/2+18,32,7,0,7);g.fill();
  g.fillStyle="#fff";g.font="30px Jua, sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(text,128+8,33);
  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
@@ -1676,6 +1758,9 @@ function updateAttackWarn(dt){
  attackT=Math.max(0,attackT-dt);const p=RACE&&RACE.rs[0],s=attackT>0&&p?toScreen(p.x,p.y+0.9,p.z):null;
  $("hAttack").classList.toggle("hide",!s); if(s)$("hAttack").style.transform=`translate(${s[0]}px,${s[1]}px)`;
 }
+// 내 캐릭터 머리 위 문구. 빈 문자열이면 숨김. 위치는 매 프레임 updateHeadMsg가 맞춘다
+function headMsg(t,done=false){const h=$("hHead");h.dataset.t=t;h.className=t?(done?"done":""):"hide";h.innerHTML=t?"<span>"+t+"</span>":"";}
+function updateHeadMsg(){const p=RACE.rs[0],h=$("hHead");if(!h.dataset.t)return;const s=toScreen(p.x,p.y+2.35,p.z);h.style.visibility=s?"visible":"hidden";if(s)h.style.transform=`translate(${s[0]}px,${s[1]}px)`;}
 // 레이스 시작 때 한 번: 왼쪽 아래 캐릭터 카드
 function prepHUD(){
  const p=RACE.rs[0];$("hCard").style.setProperty("--cc",charColor(p.char,p.color));
@@ -1704,13 +1789,13 @@ function updateHUD(dt){
  }
  // 카운트다운
  const C=$("hCenter");
- if(!R.started){const c=R.countdown;let txt=c>3?"준비":String(Math.ceil(c));
-  if(txt!==R.cdShown){R.cdShown=txt;C.textContent=txt;C.className="center-msg";C.style.color=txt==="준비"?"#fff":"#ffd23f";if(txt!=="준비")beep(520,0.15);}
- } else if(R.goFlash>0){ if(R.cdShown!=="GO"){R.cdShown="GO";C.textContent="시작";C.style.color="#5fff9b";beep(1040,0.35);} R.goFlash-=dt; if(R.goFlash<=0)C.className="center-msg hide"; }
+ if(!R.started){const txt=String(Math.max(1,Math.ceil(R.countdown)));
+  if(txt!==R.cdShown){R.cdShown=txt;headMsg(txt);beep(520,0.15);}
+ } else if(R.goFlash>0){ if(R.cdShown!=="GO"){R.cdShown="GO";headMsg("");C.className="center-msg small";C.textContent="시작";C.style.color="#5fff9b";beep(1040,0.35);} R.goFlash-=dt; if(R.goFlash<=0)C.className="center-msg hide"; }
  // 역주행
  $("hWarn").classList.toggle("hide",!(p.wrong>70&&!p.finished));
  // 종료까지 남은 시간 (1등 도착 후)
- if(R.retireLeft>=0&&!done&&!R.over){show("hRetire");$("hRetire").textContent="경기 종료까지 "+Math.ceil(R.retireLeft)+"초";} else hide("hRetire");
+ if(R.retireLeft>=0&&!R.over){show("hRetire");$("hRetire").textContent=(p.finished?"남은 레이서를 기다리는 중 · ":"경기 종료까지 ")+Math.ceil(R.retireLeft)+"초";} else hide("hRetire");
  // 이벤트 문구
  const fx=p.fx;
  if(fx.start){popMsg("출발 부스터!","blue");whoosh(0.6,0.22);}
@@ -1721,17 +1806,18 @@ function updateHUD(dt){
  // 랩 변화
  if(p.lap!==lastLap&&!p.finished){lastLap=p.lap; if(p.lap===R.laps-1&&R.laps>1)bigMsg("마지막 바퀴","#ffd23f",1.8); else if(p.lap>0)popMsg((p.lap+1)+"바퀴째","blue"); beep(760,0.12);}
  // 결승
- if(p.finished&&!finishShown){finishShown=true;bigMsg("완주","#5fff9b",2);p.diff=3;p.autoPilot=true;beep(660,0.15);setTimeout(()=>beep(990,0.3),160);}
- if(R.over&&resultTimer>0&&resultTimer<=2.4&&!R.endShown){R.endShown=true;bigMsg("경기 종료","#fff",2.4);beep(440,0.4);}
- updateAttackWarn(dt);
- $("speedlines").style.opacity=(p.boostT>0||p.startBoostT>0)?0.9:0;
+ if(p.finished&&!finishShown){finishShown=true;p.boostT=0;headMsg("완주",true);p.diff=3;p.autoPilot=true;beep(660,0.15);setTimeout(()=>beep(990,0.3),160);}
+ if(R.over&&resultTimer>0&&resultTimer<=CONFIG.flow.END_MSG&&!R.endShown){R.endShown=true;headMsg("");bigMsg("경기 종료","#fff",CONFIG.flow.END_MSG+1);beep(440,0.4);}
+ $("speedlines").style.opacity=(p.boostT>0||p.startBoostT>0)&&!p.finished?0.9:0;
 }
 let bigT=0;
 function bigMsg(t,col,dur=1.4){const C=$("hCenter");C.textContent=t;C.style.color=col;C.className="center-msg small";bigT=dur;}
 function popMsg(t,cls){const d=document.createElement("div");d.textContent=t;d.className=cls||"";$("hPop").appendChild(d);setTimeout(()=>d.remove(),950);}
+/* ---------- 결과: 왼쪽 순위표 + 오른쪽 1·2·3위 시상대 ---------- */
+function raceOrder(R){return [...R.rs].sort((a,b)=>{if(a.finished&&b.finished)return a.finishT-b.finishT;if(a.finished)return -1;if(b.finished)return 1;return b.prog-a.prog;});}
 function showResult(){
- STATE="result"; setEngine(0,false); $("speedlines").style.opacity=0;
- const R=RACE,p=R.rs[0],order=[...R.rs].sort((a,b)=>{if(a.finished&&b.finished)return a.finishT-b.finishT;if(a.finished)return -1;if(b.finished)return 1;return b.prog-a.prog;});
+ STATE="result"; phaseT=0; setEngine(0,false); $("speedlines").style.opacity=0; hide("hud");
+ const R=RACE,p=R.rs[0],order=raceOrder(R);
  const myRank=order.indexOf(p)+1, retired=!p.finished;
  $("rRank").textContent=retired?"RETIRE":myRank+"위";
  $("rRank").className="big"+(retired?"":myRank===1?" gold":myRank===2?" silver":myRank===3?" bronze":"");
@@ -1739,14 +1825,57 @@ function showResult(){
  const tr=$("rTeams");
  if(R.mode===1){const ts=teamScores(order),win=ts[0],mine=win.team===p.team;
   $("rTitle").textContent=mine?"우리 팀 승리!":"우리 팀 패배…";
-  tr.innerHTML=`<div class="banner" style="background:${PALETTE[win.team].c}">${PALETTE[win.team].n} 팀 승리! · ${win.pts}점</div>`+ts.map(t=>`<div class="trow"><i style="background:${PALETTE[t.team].c}"></i>${PALETTE[t.team].n} 팀 · ${t.members.map(m=>m===p?"나":m.name).join(", ")}<b>${t.pts}점</b></div>`).join("");
+  tr.innerHTML=`<div class="banner" style="background:${PALETTE[win.team].c}">${PALETTE[win.team].n} 팀 승리! · ${win.pts}점</div>`+ts.map(t=>`<div class="trow"><i style="background:${PALETTE[t.team].c}"></i>${PALETTE[t.team].n} 팀<b>${t.pts}점</b></div>`).join("");
   tr.classList.remove("hide");}
  else{tr.innerHTML="";tr.classList.add("hide");}
- $("rTrack").textContent=R.T.def.name+" · "+"봇 "+(R.rs.length-1)+"명 · "+R.laps+"바퀴";
- const best=p.lapTimes.length?Math.min(...p.lapTimes):0;
- $("rMine").innerHTML=`<div>기록<b>${retired?"-":fmtT(p.finishT)}</b></div><div>베스트 랩<b>${best?fmtT(best):"-"}</b></div><div>드리프트<b>${p.stats.drifts}</b></div><div>순간 부스터<b>${p.stats.insts}</b></div><div>부스터<b>${p.stats.boostsUsed}</b></div><div>벽 충돌<b>${p.stats.walls}</b></div>`;
- $("rTable").innerHTML=order.map((r,i)=>`<tr class="${r===p?"me":""}"><td>${r.finished?i+1:"-"}</td><td>${R.mode===1?`<i style="background:${PALETTE[r.color].c}"></i>`:""}${faceHTML(r.char,r.color)}${r===p?"나":r.name}</td><td>${KARTS[r.kart].name}</td><td>${r.finished?fmtT(r.finishT):"리타이어"}</td></tr>`).join("");
- show("result");
+ $("rTrack").textContent=R.T.def.name+" · "+R.laps+"바퀴";
+ $("rTable").innerHTML="<tr><th>순위</th><th>이름</th><th>기록</th></tr>"+order.map((r,i)=>`<tr class="${r===p?"me":""}"><td>${i+1}</td><td>${R.mode===1?`<i style="background:${PALETTE[r.color].c}"></i>`:""}${faceHTML(r.char,r.color)}${r===p?"나":r.name}</td><td>${r.finished?fmtT(r.finishT):"리타이어"}</td></tr>`).join("");
+ buildPodium(order.filter(r=>r.finished).slice(0,3));
+ $("rCount").textContent="";show("result");
+ [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,0.22,"triangle",0.14),i*130));
+}
+const PD={scene:null,cam:null,figs:[],conf:null};
+function clearPodium(){if(PD.scene){PD.scene.traverse(o=>{if(o.shadow&&o.shadow.map){o.shadow.map.dispose();o.shadow.map=null;}});disposeObjects([...PD.scene.children]);}PD.scene=null;PD.figs=[];PD.conf=null;}
+// 카트 없이 서 있는 캐릭터. 발밑이 y=0에 오도록 맞춘다
+function makeFigure(ci,col){
+ const G=new THREE.Group(),base=glbFor(ci,col);
+ if(!base){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:avatarTexture(ci,"down"),transparent:true}));s.scale.set(1.4,1.73,1);s.position.y=0.86;G.add(s);return G;}
+ const m=base.clone();G.add(m);const b=new THREE.Box3().setFromObject(m),k=1.7/(b.max.y-b.min.y);
+ m.scale.multiplyScalar(k);m.position.set(m.position.x-(b.min.x+b.max.x)/2*k,m.position.y-b.min.y*k,m.position.z-(b.min.z+b.max.z)/2*k);return G;
+}
+function buildPodium(top){
+ clearPodium();const S=PD.scene=new THREE.Scene();
+ const bg=new THREE.SphereGeometry(60,24,12),cols=[],p=bg.attributes.position,hi=new THREE.Color(0x2f7bff),lo=new THREE.Color(0xcfe8ff);
+ for(let i=0;i<p.count;i++){const c=lo.clone().lerp(hi,Math.max(0,Math.min(1,p.getY(i)/60*1.5+0.15)));cols.push(c.r,c.g,c.b);}
+ bg.setAttribute("color",new THREE.Float32BufferAttribute(cols,3));S.add(new THREE.Mesh(bg,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
+ const floor=new THREE.Mesh(new THREE.CylinderGeometry(6.2,6.6,0.4,56),new THREE.MeshLambertMaterial({color:0xf3f8ff}));floor.position.y=-0.2;floor.receiveShadow=true;S.add(floor);
+ S.add(new THREE.HemisphereLight(0xffffff,0x8899bb,0.85));
+ const d=new THREE.DirectionalLight(0xffffff,0.85);d.position.set(3,9,7);d.castShadow=true;d.shadow.mapSize.set(1024,1024);S.add(d);
+ [[0,1.7,0xffc933,"1"],[-2.15,1.15,0xc3cfe2,"2"],[2.15,0.75,0xdb8c4e,"3"]].forEach(([x,h,c,n],i)=>{
+  const box=new THREE.Mesh(new THREE.BoxGeometry(2.05,h,1.9),new THREE.MeshLambertMaterial({color:c}));box.position.set(x,h/2,0);box.castShadow=box.receiveShadow=true;S.add(box);
+  const num=canvasTex(128,128,(g,w,t)=>{g.font="900 104px 'Black Han Sans',sans-serif";g.textAlign="center";g.textBaseline="middle";g.lineWidth=12;g.strokeStyle="rgba(0,0,0,.28)";g.strokeText(n,w/2,t/2+4);g.fillStyle="#fff";g.fillText(n,w/2,t/2+4);});
+  const q=Math.min(h*0.95,1.15),pl=new THREE.Mesh(new THREE.PlaneGeometry(q,q),new THREE.MeshBasicMaterial({map:num,transparent:true}));pl.position.set(x,h/2,0.96);S.add(pl);
+  const r=top[i];if(!r)return;
+  const f=makeFigure(r.char,r.color);f.position.set(x,h,0);S.add(f);const t=nameTag(r.isBot?r.name:"나",charColor(r.char,r.color));t.scale.set(2,0.5,1);S.add(t);PD.figs.push({f,t,h,i});
+ });
+ const n=110,cm=new THREE.InstancedMesh(new THREE.PlaneGeometry(0.16,0.1),new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),n);
+ PD.conf={m:cm,o:new THREE.Object3D(),p:[...Array(n)].map((_,i)=>{cm.setColorAt(i,new THREE.Color(PALETTE[i%8].c));return [(Math.random()-0.5)*11,Math.random()*8,(Math.random()-0.5)*5-0.5,Math.random()*6,0.9+Math.random()*0.9];})};
+ cm.frustumCulled=false;S.add(cm);
+ PD.cam=new THREE.PerspectiveCamera(34,1,0.1,200);PD.t=0;
+}
+function renderPodium(dt){
+ if(!PD.scene)return;PD.t+=dt;const t=PD.t,w=innerWidth,h=innerHeight,c=PD.cam;
+ c.aspect=w/h;c.setViewOffset(w,h,-w*0.225,0,w,h); // 시상대를 화면 오른쪽 절반 가운데로
+ const z=Math.max(13,13*(16/9)/(w/h));c.position.set(Math.sin(t*0.25)*1.1,2.9,z);c.lookAt(0,1.75,0);c.updateProjectionMatrix();
+ for(const {f,t:tag,h:y,i} of PD.figs){const j=Math.abs(Math.sin(t*(i?2.6:4)+i))*(i?0.1:0.32);f.position.y=y+j;f.rotation.y=Math.sin(t*1.6+i)*0.28;tag.position.set(f.position.x,y+j+2.05,0);}
+ const C=PD.conf;C.p.forEach((q,i)=>{q[1]-=q[4]*dt;if(q[1]<0)q[1]=8;C.o.position.set(q[0]+Math.sin(t+q[3])*0.3,q[1],q[2]);C.o.rotation.set(t*3+q[3],t*2+q[3],0);C.o.updateMatrix();C.m.setMatrixAt(i,C.o.matrix);});C.m.instanceMatrix.needsUpdate=true;
+ GFX.renderer.render(PD.scene,c);
+}
+function stepResult(dt){
+ phaseT+=dt;const left=Math.ceil(CONFIG.flow.RESULT-phaseT);
+ $("rCount").textContent=Math.max(0,left)+"초 뒤 대기실로 이동";
+ if(left<=0){toMenu();return;}
+ renderPodium(dt);
 }
 
 /* ---------- 이펙트 ---------- */
@@ -1782,6 +1911,8 @@ const DT=1/120;
 function frame(now){
  requestAnimationFrame(frame);
  const dt=Math.min(0.05,(now-(lastT||now))/1000); lastT=now;
+ if(STATE==="loading"){stepLoading(dt);return;}
+ if(STATE==="result"){stepResult(dt);return;}
  if(STATE==="menu"||!RACE){ if(STATE==="menu")renderPreview(dt); return; }
  if(STATE==="race"){
   accT+=dt;
@@ -1798,17 +1929,19 @@ function frame(now){
   updateHUD(dt);
   if(bigT>0){bigT-=dt;if(bigT<=0&&RACE.started)$("hCenter").className="center-msg hide";}
   setEngine(speedOf(p),true);
-  if(RACE.over&&resultTimer<0)resultTimer=RACE.t-RACE.rs[0].finishT<1.5&&RACE.rs[0].finished?3.6:2.4; // 내 "완주" 문구가 보인 뒤 "경기 종료"
+  if(RACE.over&&resultTimer<0)resultTimer=RACE.t-RACE.rs[0].finishT<1.5&&RACE.rs[0].finished?CONFIG.flow.END_MSG+1.2:CONFIG.flow.END_MSG; // 내 "완주" 문구가 보인 뒤 "경기 종료"
   if(resultTimer>0){resultTimer-=dt;if(resultTimer<=0)showResult();}
  }
  // 그리기
  const t=now/1000;
  RACE.rs.forEach((r,i)=>{updateKartMesh(MESHES[i],r,STATE==="race"&&!RACE.over?dt:0,t); if(STATE==="race")effects(r,MESHES[i],dt);updateInstFx(INSTFX[i],r,MESHES[i],STATE==="race"?dt:0,t);});
  stepSkids(SKIDS,STATE==="race"?dt:0);
- RACE.rs.forEach((r,i)=>{const s=TAGS[i];if(!s)return;s.position.set(r.x,r.y+2.7,r.z);const d=Math.hypot(r.x-GFX.camera.position.x,r.z-GFX.camera.position.z);s.material.opacity=d<9?0:d<70?1:Math.max(0,1-(d-70)/30);});
+ RACE.rs.forEach((r,i)=>{const s=TAGS[i];if(!s)return;s.position.set(r.x,r.y+2.7,r.z);const d=Math.hypot(r.x-GFX.camera.position.x,r.z-GFX.camera.position.z);s.material.opacity=STATE==="intro"||d<9?0:d<70?1:Math.max(0,1-(d-70)/30);});
  for(const r of RACE.rs)for(const k in r.fx)r.fx[k]=0;
  stepParticles(SMOKE,STATE==="race"?dt:0); stepParticles(FIRE,STATE==="race"?dt:0);
- updateCamera(RACE.rs[0],STATE==="race"?dt:0.0001);
+ if(STATE==="intro"){RACE.rs.forEach((r,i)=>{MESHES[i].userData.head.rotation.y=0.35+Math.sin(t*2.4+i*1.7)*0.3;});introCamera(dt);}
+ else updateCamera(RACE.rs[0],STATE==="race"?dt:0.0001);
+ if(STATE==="race"){GFX.camera.updateMatrixWorld();updateHeadMsg();updateAttackWarn(dt);}
  if(GFX.world&&GFX.world.sky)GFX.world.sky.position.copy(GFX.camera.position);
  GFX.renderer.render(GFX.scene,GFX.camera);
 }
@@ -1816,7 +1949,7 @@ function frame(now){
 /* ---------- 시작 ---------- */
 function boot(){
  if(!window.THREE){$("loading").textContent="3D 엔진을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.";return;}
- initGfx($("gl")); initPreview(); loadCharModels(()=>{PV.key="";refreshMenu();}); pickRandChar();
+ initGfx($("gl")); initPreview(); loadCharModels(()=>{CHARS_READY=true;if(STATE==="menu"){PV.key="";refreshMenu();}}); pickRandChar();
  buildMenu(); hide("loading");
  requestAnimationFrame(frame);
 }

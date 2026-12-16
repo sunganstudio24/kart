@@ -1,24 +1,37 @@
-// Run from the repository root. See PATCH_REPORT.md for dependencies.
+// 브라우저 흐름 테스트: 저장소 루트에서 실행. PLAYWRIGHT_MODULE로 playwright 경로를 지정할 수 있다.
 const fs=require('fs'),path=require('path'),http=require('http'),assert=require('assert/strict');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
-(async()=>{fs.mkdirSync('tests/screenshots',{recursive:true});const server=http.createServer((q,r)=>{r.setHeader('Content-Type','text/html; charset=utf-8');r.end(fs.readFileSync('index.html'));});await new Promise(r=>server.listen(8767,'127.0.0.1',r));
- const browser=await chromium.launchPersistentContext(path.resolve('.ui-profile'),{channel:'chrome',headless:true,viewport:{width:1280,height:800},args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- try{const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.route('**/three.min.js',r=>r.fulfill({path:process.env.THREE_JS||require.resolve('three/build/three.min.js'),contentType:'application/javascript'}));await page.route('**/fonts.googleapis.com/**',r=>r.abort());await page.route('**/fonts.gstatic.com/**',r=>r.abort());
- await page.goto('http://127.0.0.1:8767');await page.waitForFunction(()=>document.getElementById('loading').classList.contains('hide'));
- await page.evaluate(()=>{window.starts=0;const start=startRace;startRace=()=>{window.starts++;start();};});await page.locator('#goBtn').focus();await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>window.starts),1);console.log('PASS focused Start button Enter invokes once');
- await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>STATE),'paused');await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>STATE),'race');
- await page.keyboard.down('ShiftLeft');await page.keyboard.down('ShiftRight');await page.keyboard.up('ShiftLeft');assert.equal(await page.evaluate(()=>KEYS.drift),1);await page.keyboard.up('ShiftRight');assert.equal(await page.evaluate(()=>KEYS.drift),0);
- await page.keyboard.down('ArrowUp');await page.evaluate(()=>dispatchEvent(new Event('blur')));assert.equal(await page.evaluate(()=>STATE),'paused');assert.equal(await page.evaluate(()=>KEYS.up),0);await page.keyboard.up('ArrowUp');console.log('PASS pause/resume, overlapping Shift keys, focus loss clears input');
- const ui=await page.evaluate(()=>{
-  const rows=[];for(let track=0;track<3;track++)for(const bots of [1,3,5,7]){STATE='paused';SEL.track=track;SEL.bots=bots;startRace();STATE='paused';const raf=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;try{frame(performance.now());}finally{window.requestAnimationFrame=raf;}const ok=RACE.rs.every((r,i)=>i===0?TAGS[i]===null:TAGS[i].position.distanceTo(new THREE.Vector3(r.x,r.y+2.7,r.z))<1e-6);if(!ok)throw Error('tag mismatch');rows.push({track,bots,ok});}
-  const p=RACE.rs[0];p.finished=true;p.finishT=42;RACE.t=50;updateHUD(.2);if(p.isBot||!p.autoPilot||document.getElementById('hTime').textContent!==fmtT(42))throw Error('player identity/time');
-  p.finished=false;p.retired=true;RACE.retireLeft=0;updateHUD(.2);if(!document.getElementById('hRetire').classList.contains('hide'))throw Error('retirement countdown');
-  showResult();if(STATE!=='result'||document.getElementById('rRank').textContent!=='RETIRE')throw Error('result');
-  toMenu();if(MESHES.length||TAGS.length||GFX.world||RACE)throw Error('menu cleanup');
-  const memory=[];for(let i=0;i<32;i++){setPreview(i%6,i%8);GFX.renderer.render(PV.scene,PV.cam);if(i>=24)memory.push({...GFX.renderer.info.memory});}
-  return {rows,memory};
- });console.log('PASS tags across 12 map/bot setups; finish identity/time; retirement HUD; result and menu cleanup');console.log('preview memory',JSON.stringify(ui.memory));
- assert.equal(errors.length,0,errors.join('\n'));fs.writeFileSync('tests/ui-results.json',JSON.stringify({errors,...ui},null,2));
+(async()=>{
+ const server=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]),f=path.join(process.cwd(),u==='/'?'index.html':u);if(!fs.existsSync(f)){r.statusCode=404;return r.end();}r.setHeader('Content-Type',f.endsWith('.html')?'text/html; charset=utf-8':'application/octet-stream');r.end(fs.readFileSync(f));});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-webgl','--ignore-gpu-blocklist']});
+ try{const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const state=s=>page.waitForFunction(s=>STATE===s,s,{timeout:30000});
+  await page.goto('http://127.0.0.1:'+server.address().port+'/');await page.waitForFunction(()=>document.getElementById('loading').classList.contains('hide')&&CHARS_READY,{},{timeout:30000});
+  await page.evaluate(()=>{CONFIG.flow.LOADING=.2;CONFIG.flow.INTRO=.4;}); // 대기 시간만 짧게
+  await page.click('#enterBtn');await page.click('#charList [data-c="-1"]');
+  // 랜덤 캐릭터: 대기실에 보인 캐릭터 = 실제, 연속 중복 없음
+  let prev=-1;for(let i=0;i<5;i++){const shown=await page.evaluate(()=>PV.kart.userData.charIdx);await page.click('#goBtn');await state('race');const real=await page.evaluate(()=>RACE.rs[0].char);assert.equal(real,shown);assert.notEqual(real,prev);prev=real;await page.keyboard.press('Escape');await page.click('#pMenu');}
+  console.log('PASS random preview equals raced character across 5 starts, no repeats');
+  // 입력·일시정지
+  for(let i=0;i<6;i++)await page.click('#slotGrid .add');
+  await page.click('#goBtn');await page.evaluate(()=>startRace());await state('race');assert.equal(await page.evaluate(()=>RACE.rs.length),8);
+  await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>STATE),'paused');await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>STATE),'race');
+  await page.keyboard.down('ShiftLeft');await page.keyboard.down('ShiftRight');await page.keyboard.up('ShiftLeft');assert.equal(await page.evaluate(()=>KEYS.drift),1);await page.keyboard.up('ShiftRight');assert.equal(await page.evaluate(()=>KEYS.drift),0);
+  await page.evaluate(()=>dispatchEvent(new Event('blur')));assert.equal(await page.evaluate(()=>STATE),'paused');
+  await page.click('#pRestart');await state('race');console.log('PASS pause, focus loss, overlapping keys, restart from pause');
+  // HUD 겹침
+  for(const [width,height] of [[1280,720],[1920,1080]]){await page.setViewportSize({width,height});await page.waitForTimeout(250);
+   assert.deepEqual(await page.evaluate(()=>{const b=[...document.querySelectorAll('#hud [data-hud]')].map(e=>e.getBoundingClientRect()),bad=[];b.forEach((a,i)=>{if(a.left<0||a.top<0||a.right>innerWidth||a.bottom>innerHeight)bad.push(i);b.slice(i+1).forEach((c,j)=>{if(a.left<c.right&&c.left<a.right&&a.top<c.bottom&&c.top<a.bottom)bad.push([i,i+1+j]);});});return bad;}),[]);}
+  await page.setViewportSize({width:1280,height:720});console.log('PASS HUD boxes do not overlap at 1280x720 and 1920x1080');
+  // 내가 완주하지 못한 경우: 1등 도착 후 END_WAIT초 → 경기 종료 → 결과 → 대기실
+  await page.evaluate(()=>{CONFIG.flow.END_WAIT=1;CONFIG.flow.END_MSG=.4;CONFIG.flow.RESULT=1.5;RACE.started=true;const b=RACE.rs[1];b.finished=true;b.finishT=RACE.t;});
+  await page.waitForFunction(()=>RACE.endShown&&document.getElementById('hCenter').textContent==='경기 종료');await state('result');
+  assert.equal(await page.textContent('#rRank'),'RETIRE');assert.equal(await page.locator('#rTable tr').count(),9);await state('menu');
+  assert.deepEqual(await page.evaluate(()=>[RACE,MESHES.length,TAGS.length,INSTFX.length,GFX.world,PD.scene]),[null,0,0,0,null,null]);console.log('PASS retire, end message, result, automatic return and cleanup');
+  // 반복해도 그래픽 리소스가 쌓이지 않음 (tint: 캐릭터×색 최대 64개까지 재사용하는 기존 캐시)
+  const mem=[];for(let i=0;i<4;i++){await page.evaluate(()=>{CONFIG.flow.RESULT=9;startRace();});await state('race');await page.evaluate(()=>{showResult();});await page.waitForTimeout(150);await page.evaluate(()=>toMenu());await page.waitForTimeout(100);mem.push(await page.evaluate(()=>({...GFX.renderer.info.memory,tint:GLB_TINT.size})));}
+  assert(mem[3].geometries<=mem[1].geometries+2&&mem[3].textures-mem[3].tint<=mem[0].textures-mem[0].tint+2,JSON.stringify(mem));console.log('PASS resources stay bounded',JSON.stringify(mem));
+  assert.deepEqual(errors,[]);
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1)});
