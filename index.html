@@ -50,7 +50,6 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit;background:none
 .go:disabled{filter:grayscale(1);opacity:.55;cursor:not-allowed}
 .teamres{margin:4px 0 12px}.teamres .banner{color:#fff;font-family:"Black Han Sans";font-size:24px;padding:8px 14px;border-radius:12px;margin-bottom:8px;text-shadow:0 2px 0 rgba(0,0,0,.25)}
 .teamres .trow{display:flex;align-items:center;gap:8px;padding:5px 8px;border-bottom:1px solid #edf1f8;font-size:15px}.teamres .trow i{width:14px;height:14px;border-radius:50%}.teamres .trow b{margin-left:auto;font-variant-numeric:tabular-nums}
-.rrow .tm{width:6px;align-self:stretch;border-radius:3px;margin-left:-2px}
 .karts{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
 .kchip{border:2.5px solid var(--line);border-radius:14px;padding:8px 8px;background:#fff;text-align:left;display:flex;align-items:center;gap:8px;font-size:15px}
 .kchip i{width:14px;height:14px;border-radius:4px;flex:none}
@@ -91,46 +90,48 @@ kbd{display:inline-block;min-width:34px;padding:4px 9px;border-radius:8px;backgr
 .tech b{display:block;color:var(--ink);font-size:16.5px;margin-bottom:3px}
 .helpcard .close{margin-top:16px;width:100%;background:var(--blue);color:#fff;font-size:18px;padding:11px;border-radius:12px}
 
-/* ---------- HUD ---------- */
-#hud{position:fixed;inset:0;pointer-events:none;color:#fff}
-.hud-rank{position:absolute;left:22px;top:16px;display:flex;align-items:flex-start;gap:14px}
-.rank-big{font-family:"Black Han Sans";font-size:78px;line-height:.9;text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 16px rgba(0,0,0,.35);color:#fff}
-.rank-big small{font-size:30px;opacity:.85}
-.rlist{display:flex;flex-direction:column;gap:3px;margin-top:6px}
-.rrow{display:flex;align-items:center;gap:7px;background:rgba(10,20,45,.55);border-radius:9px;padding:3px 10px 3px 4px;font-size:15px;min-width:150px;backdrop-filter:blur(3px)}
-.rrow em{font-style:normal;width:22px;height:22px;border-radius:7px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:13px}
-.rrow i{width:9px;height:9px;border-radius:50%}
-.rrow.me{background:rgba(31,123,255,.85)}
-.rrow.fin{opacity:.75}
-.hud-lap{position:absolute;left:50%;top:14px;transform:translateX(-50%);text-align:center}
-.lapbox{background:rgba(10,20,45,.6);border-radius:14px;padding:6px 18px;display:inline-flex;gap:18px;align-items:baseline;backdrop-filter:blur(3px)}
-.lapbox .big{font-size:30px}
-.lapbox span{font-size:15px;opacity:.8}
-#minimap{position:absolute;right:18px;top:16px;width:210px;height:210px;background:rgba(10,20,45,.45);border-radius:18px}
-.hud-boost{position:absolute;left:22px;bottom:22px;display:flex;flex-direction:column;gap:8px}
-.slots{display:flex;gap:8px}
-.slot{width:64px;height:64px;border-radius:16px;background:rgba(10,20,45,.55);border:3px solid rgba(255,255,255,.35);display:grid;place-items:center}
-.slot.full{background:linear-gradient(180deg,#45b4ff,#1f62ff);border-color:#fff;box-shadow:0 0 18px rgba(80,180,255,.8)}
-.slot svg{width:38px;height:38px;opacity:.25}
-.slot.full svg{opacity:1}
-.gauge{width:240px;height:18px;border-radius:10px;background:rgba(10,20,45,.6);border:2px solid rgba(255,255,255,.5);overflow:hidden}
-.gauge i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffe14f,#ff8a2a)}
-.gauge.maxed i{background:linear-gradient(90deg,#7fe0ff,#3d8bff)}
-.glabel{font-size:14px;opacity:.85}
-.hud-speed{position:absolute;right:22px;bottom:18px;text-align:right;background:rgba(10,20,45,.5);padding:8px 16px 10px;border-radius:18px;backdrop-filter:blur(3px)}
-.hud-speed .big{font-size:76px;line-height:.9;text-shadow:0 4px 0 rgba(0,0,0,.35)}
-.hud-speed span{font-size:18px;opacity:.8;margin-left:4px}
-.inst-led{display:inline-block;margin-top:6px;font-size:14px;padding:3px 10px;border-radius:999px;background:rgba(10,20,45,.55);opacity:.35}
-.inst-led.on{background:#ff8a2a;opacity:1}
-.center-msg{position:absolute;left:50%;top:42%;z-index:5;transform:translate(-50%,-50%);text-align:center;font-family:"Black Han Sans";font-size:120px;text-shadow:0 6px 0 rgba(0,0,0,.3),0 0 30px rgba(0,0,0,.25);white-space:nowrap}
-.center-msg.small{font-size:64px}
-.pop{position:absolute;left:50%;top:62%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px}
-.pop div{font-family:"Black Han Sans";font-size:30px;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35);animation:pop .9s ease-out forwards}
+/* ---------- HUD (2015년식 배치) : --u = 16:9 화면 높이의 1% ---------- */
+#hud{--u:min(1vh,.5625vw);position:fixed;inset:0;pointer-events:none;color:#fff;font-family:"Black Han Sans","Jua",sans-serif;word-break:keep-all;text-shadow:0 2px 3px rgba(0,0,0,.55)}
+.h-rank{position:absolute;left:calc(var(--u)*2.4);top:calc(var(--u)*1.8)}
+.rank-big{font-size:calc(var(--u)*13);line-height:.95;white-space:nowrap;color:#ffe14f;-webkit-text-stroke:calc(var(--u)*.28) #5a2a00;paint-order:stroke fill;text-shadow:0 calc(var(--u)*.6) 0 rgba(60,25,0,.55)}
+.rank-big sup{font-size:.42em;vertical-align:.95em;margin-left:.04em}.rank-big small{font-size:.36em;color:#fff;margin-left:.25em;-webkit-text-stroke:calc(var(--u)*.22) #26324e}
+.rlist{display:flex;flex-direction:column;gap:calc(var(--u)*.35);margin-top:calc(var(--u)*1)}
+.rrow{display:flex;align-items:center;gap:calc(var(--u)*.9);width:calc(var(--u)*21);height:calc(var(--u)*3.3);padding:0 calc(var(--u)*1);font-family:"Jua",sans-serif;font-size:calc(var(--u)*2.2);background:linear-gradient(90deg,rgba(8,16,40,.62),rgba(8,16,40,.12))}
+.rrow em{font-style:normal;width:calc(var(--u)*1.8);text-align:center}.rrow i{width:calc(var(--u)*1.7);height:calc(var(--u)*1.7);border-radius:50%;border:calc(var(--u)*.2) solid #fff;flex:none}
+.rrow.me{background:linear-gradient(90deg,rgba(255,196,30,.9),rgba(255,160,20,.25))}.rrow.fin{opacity:.75}
+.h-info{position:absolute;right:calc(var(--u)*2.4);top:calc(var(--u)*1.6);text-align:right}
+.lap-big{font-size:calc(var(--u)*11);line-height:.95;-webkit-text-stroke:calc(var(--u)*.28) #17305f;paint-order:stroke fill}.lap-big small{font-size:.6em;color:#cfe3ff}
+.h-info .tr{display:flex;justify-content:flex-end;align-items:baseline;gap:calc(var(--u)*1.2);font-size:calc(var(--u)*2.9);line-height:1.22;font-variant-numeric:tabular-nums}
+.h-info .tr span{font-size:calc(var(--u)*1.9);color:#ffe14f}.h-info .tr b{font-weight:400;min-width:calc(var(--u)*13.5)}.h-info .tr.sub{font-size:calc(var(--u)*2.4);opacity:.92}
+#minimap{position:absolute;right:calc(var(--u)*2.4);top:calc(var(--u)*31);width:calc(var(--u)*25);height:calc(var(--u)*25)}
+.h-card{position:absolute;left:calc(var(--u)*2.4);bottom:calc(var(--u)*2.4);width:calc(var(--u)*17);height:calc(var(--u)*28);border-radius:calc(var(--u)*1.4);border:calc(var(--u)*.45) solid #fff;overflow:hidden;box-shadow:0 calc(var(--u)*.6) calc(var(--u)*1.6) rgba(0,0,0,.4);background:var(--cc,#2f6fe8)}
+.h-card::before{content:"";position:absolute;inset:-40%;background:repeating-conic-gradient(from 0deg at 50% 46%,rgba(255,255,255,.55) 0 3deg,transparent 3.6deg 8deg,rgba(255,255,255,.3) 8.4deg 10deg,transparent 10.6deg 15deg);-webkit-mask:radial-gradient(circle,transparent 12%,#000 45%);mask:radial-gradient(circle,transparent 12%,#000 45%)}
+.h-card svg{position:absolute;left:50%;top:13%;width:118%;height:auto;transform:translateX(-50%)}
+.h-card b{position:absolute;left:0;right:0;bottom:0;padding:calc(var(--u)*.7) 0 calc(var(--u)*.8);text-align:center;font-weight:400;font-size:calc(var(--u)*2.7);background:rgba(8,16,40,.72)}
+.h-mid{position:absolute;left:50%;bottom:calc(var(--u)*2);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.8)}
+.speedo{width:calc(var(--u)*15);height:calc(var(--u)*15);border-radius:50%;display:grid;place-items:center;font-size:calc(var(--u)*6.4);font-variant-numeric:tabular-nums;background:radial-gradient(circle at 50% 35%,#34466f,#0b1430 72%);border:calc(var(--u)*.7) solid #e9eefb;box-shadow:0 0 0 calc(var(--u)*.35) rgba(10,20,45,.65),0 calc(var(--u)*.8) calc(var(--u)*1.8) rgba(0,0,0,.45);transition:border-color .1s}
+.speedo.inst{border-color:#ffd23f;box-shadow:0 0 calc(var(--u)*3) #ffc21f}.speedo.boost{border-color:#58c8ff;box-shadow:0 0 calc(var(--u)*3) #39a8ff}
+.h-boost{display:flex;align-items:center;gap:calc(var(--u)*.7)}
+.pip{width:calc(var(--u)*3.4);height:calc(var(--u)*3.4);border-radius:50%;background:rgba(10,20,45,.6);border:calc(var(--u)*.25) solid rgba(255,255,255,.45);display:grid;place-items:center}.pip svg{width:62%;opacity:.3}
+.pip.full{background:linear-gradient(180deg,#45b4ff,#1f62ff);border-color:#fff;box-shadow:0 0 calc(var(--u)*1.6) rgba(80,180,255,.9)}.pip.full svg{opacity:1}
+.gauge{width:calc(var(--u)*20);height:calc(var(--u)*1.7);border-radius:99px;background:rgba(10,20,45,.65);border:calc(var(--u)*.25) solid rgba(255,255,255,.6);overflow:hidden}
+.gauge i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffe14f,#ff8a2a)}.gauge.maxed i{background:linear-gradient(90deg,#7fe0ff,#3d8bff)}
+.h-items{position:absolute;right:calc(var(--u)*2.4);bottom:calc(var(--u)*2.4);display:flex;align-items:flex-end;gap:calc(var(--u)*1)}
+.islot{width:calc(var(--u)*13);height:calc(var(--u)*13);border-radius:calc(var(--u)*1.8);background:rgba(10,20,45,.42);border:calc(var(--u)*.45) solid rgba(255,255,255,.75);box-shadow:inset 0 0 calc(var(--u)*2) rgba(0,0,0,.4)}.islot.next{width:calc(var(--u)*9);height:calc(var(--u)*9);opacity:.85}
+.center-msg{position:absolute;left:50%;top:34%;z-index:5;transform:translate(-50%,-50%);text-align:center;font-size:calc(var(--u)*17);line-height:1;white-space:nowrap;-webkit-text-stroke:calc(var(--u)*.9) #14213d;paint-order:stroke fill;text-shadow:0 calc(var(--u)*.9) 0 rgba(0,0,0,.35)}
+.center-msg.small{font-size:calc(var(--u)*13);animation:slam .3s cubic-bezier(.2,1.6,.4,1)}
+@keyframes slam{0%{transform:translate(-50%,-50%) scale(2);opacity:0}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+.pop{position:absolute;left:50%;top:47%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px}
+.pop div{font-size:calc(var(--u)*3.8);white-space:nowrap;text-shadow:0 3px 0 rgba(0,0,0,.45);animation:pop .9s ease-out forwards}
 .pop div.blue{color:#8fe0ff}.pop div.orange{color:#ffc04d}.pop div.green{color:#8affb4}
 @keyframes pop{0%{opacity:0;transform:scale(.6) translateY(10px)}15%{opacity:1;transform:scale(1.12)}30%{transform:scale(1)}100%{opacity:0;transform:translateY(-34px)}}
-.warn{position:absolute;left:50%;top:20%;transform:translateX(-50%);font-family:"Black Han Sans";font-size:44px;color:#ff4f5e;text-shadow:0 3px 0 #fff}
-.retire{position:absolute;left:50%;top:104px;transform:translateX(-50%);background:rgba(220,40,60,.85);padding:6px 16px;border-radius:12px;font-size:20px}
-.keyhint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font-size:14px;background:rgba(10,20,45,.5);padding:6px 14px;border-radius:999px;opacity:.85}
+.warn{position:absolute;left:50%;top:19%;transform:translateX(-50%);white-space:nowrap;font-size:calc(var(--u)*6);color:#ff4f5e;text-shadow:0 3px 0 #fff}
+.retire{position:absolute;left:50%;top:calc(var(--u)*3);transform:translateX(-50%);white-space:nowrap;background:rgba(220,40,60,.88);padding:calc(var(--u)*.8) calc(var(--u)*2.4);border-radius:99px;font-size:calc(var(--u)*3)}
+/* 공격 경고: 내 카트를 향하는 빨간 화살표 3개 (위치는 showAttackWarn이 카트 화면 좌표로 맞춤) */
+#hAttack{position:absolute;left:0;top:0;width:0;height:0}
+#hAttack i{position:absolute;width:calc(var(--u)*8);height:calc(var(--u)*8);margin:calc(var(--u)*-4);background:#ff2638;clip-path:polygon(50% 100%,0 42%,30% 42%,30% 0,70% 0,70% 42%,100% 42%);filter:drop-shadow(0 0 6px #fff);animation:atk .36s ease-in-out infinite alternate}
+#hAttack i:nth-child(1){--r:0deg;left:0;top:calc(var(--u)*-24)}#hAttack i:nth-child(2){--r:-72deg;left:calc(var(--u)*-25);top:calc(var(--u)*-7)}#hAttack i:nth-child(3){--r:72deg;left:calc(var(--u)*25);top:calc(var(--u)*-7)}
+@keyframes atk{from{transform:rotate(var(--r)) translateY(-18%);opacity:.65}to{transform:rotate(var(--r)) translateY(18%);opacity:1}}
 #speedlines{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .2s;overflow:hidden;-webkit-mask:radial-gradient(ellipse 72% 72% at 50% 50%,transparent 52%,#000 100%);mask:radial-gradient(ellipse 72% 72% at 50% 50%,transparent 52%,#000 100%)}
 #speedlines::before{content:"";position:absolute;inset:-60%;background:repeating-conic-gradient(from 0deg at 50% 50%,transparent 0deg 2.6deg,rgba(255,255,255,.85) 2.8deg 3.1deg,transparent 3.3deg 6.1deg,rgba(255,255,255,.55) 6.3deg 7deg,transparent 7.2deg 8.3deg,rgba(255,255,255,.75) 8.4deg 8.6deg,transparent 8.8deg 12deg);animation:lines .24s steps(1) infinite}
 @keyframes lines{0%{transform:rotate(0)}33%{transform:rotate(4.3deg)}66%{transform:rotate(8.9deg)}}
@@ -158,7 +159,7 @@ kbd{display:inline-block;min-width:34px;padding:4px 9px;border-radius:8px;backgr
 .myrec b{color:var(--ink);font-size:17px;margin-left:4px}
 .mrow{display:flex;gap:9px}.mrow .mbtn{flex:1}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#0d1b33;color:#fff;font-size:22px;z-index:50}
-.face-svg{display:inline-block;width:42px;height:42px;vertical-align:middle}.face-svg svg{width:100%;height:100%}.rrow .face-svg{width:24px;height:24px}.restable .face-svg{width:30px;height:30px;margin-right:6px}
+.face-svg{display:inline-block;width:42px;height:42px;vertical-align:middle}.face-svg svg{width:100%;height:100%}.restable .face-svg{width:30px;height:30px;margin-right:6px}
 
 /* ---------- 대기실 (크아 스타일) ---------- */
 #menu{display:grid;grid-template-columns:1.5fr 1fr;grid-template-rows:auto 1fr auto;gap:12px 14px;padding:14px 22px 0;background:linear-gradient(180deg,#1f8fe8,#2bb4f0);word-break:keep-all}
@@ -247,19 +248,20 @@ kbd{display:inline-block;min-width:34px;padding:4px 9px;border-radius:8px;backgr
 
 <!-- HUD -->
 <div id="hud" class="hide">
- <div class="hud-rank"><div class="rank-big" id="hRank">1<small>/8</small></div><div class="rlist" id="hList"></div></div>
- <div class="hud-lap"><div class="lapbox"><div><span>LAP </span><b class="big" id="hLap">1/3</b></div><div><span>TIME </span><b class="big" id="hTime">0:00.00</b></div></div></div>
- <canvas id="minimap" width="420" height="420"></canvas>
- <div class="hud-boost">
-  <div class="slots"><div class="slot" id="s0"></div><div class="slot" id="s1"></div></div>
-  <div class="glabel">부스터 게이지</div><div class="gauge" id="hGauge"><i></i></div>
+ <div class="h-rank" data-hud><div class="rank-big" id="hRank"></div><div class="rlist" id="hList"></div></div>
+ <div class="h-info" data-hud><div class="lap-big" id="hLap"></div><div class="tr"><span>LAP</span><b id="hLapT"></b></div><div class="tr"><span>TIME</span><b id="hTime"></b></div><div class="tr sub"><span>BEST</span><b id="hBest"></b></div></div>
+ <canvas id="minimap" width="420" height="420" data-hud></canvas>
+ <div class="h-card" id="hCard" data-hud></div>
+ <div class="h-mid" data-hud>
+  <div class="h-boost"><div class="pip" id="s0"></div><div class="gauge" id="hGauge"><i></i></div><div class="pip" id="s1"></div></div>
+  <div class="speedo" id="hSpeed">0</div>
  </div>
- <div class="hud-speed"><div><b class="big" id="hSpeed">0</b><span>km/h</span></div><div class="inst-led" id="hInst">순간 부스터</div></div>
+ <div class="h-items" data-hud><div class="islot next" id="item1"></div><div class="islot" id="item0"></div></div>
  <div class="center-msg hide" id="hCenter"></div>
  <div class="pop" id="hPop"></div>
  <div class="warn hide" id="hWarn">역주행!</div>
  <div class="retire hide" id="hRetire"></div>
- <div class="keyhint" id="hKey">Shift 드리프트 · Ctrl 부스터 · 드리프트 끝날 때 ↑ 다시 = 순간 부스터</div>
+ <div id="hAttack" class="hide"><i></i><i></i><i></i></div>
 </div>
 
 <!-- 일시정지 -->
@@ -1616,7 +1618,7 @@ function startRace(){
  GFX.scene.add(SMOKE.pts); GFX.scene.add(FIRE.pts); GFX.scene.add(SKIDS.mesh);
  CAM.init=false; finishShown=false; resultTimer=-1; lastLap=0; RACE.cdShown=99;
  for(const r of RACE.rs){r.lastSkid=null;r.wallSeen=0;}
- prepMinimap();
+ prepMinimap();prepHUD();
  hide("menu");hide("result");hide("pause");show("hud");hide("hRetire");hide("hWarn");
  $("hPop").innerHTML="";
  STATE="race"; accT=0;
@@ -1648,48 +1650,67 @@ function prepMinimap(){
  const cv=$("minimap"),W=cv.width,H=cv.height,T=RACE.T,fit=trackFit(T,W,H,26);
  const base=document.createElement("canvas");base.width=W;base.height=H;const g=base.getContext("2d");
  g.lineJoin="round";g.lineCap="round";
- g.strokeStyle="rgba(255,255,255,.35)";g.lineWidth=20;pathTrack(g,T,fit);g.stroke();
- g.strokeStyle="rgba(255,255,255,.95)";g.lineWidth=11;pathTrack(g,T,fit);g.stroke();
+ g.strokeStyle="rgba(10,20,45,.6)";g.lineWidth=20;pathTrack(g,T,fit);g.stroke();
+ g.strokeStyle="rgba(255,255,255,.95)";g.lineWidth=10;pathTrack(g,T,fit);g.stroke();
  const [sx,sy]=fit(T.x[0],T.z[0]);g.fillStyle="#ff3b55";g.fillRect(sx-8,sy-8,16,16);
  MM={cv,g:cv.getContext("2d"),base,fit};
 }
 function drawMinimap(){
  const {g,base,fit,cv}=MM;g.clearRect(0,0,cv.width,cv.height);g.drawImage(base,0,0);
  const rs=[...RACE.rs].sort((a,b)=>(a.isBot?0:1)-(b.isBot?0:1));
- for(const r of rs){const [x,y]=fit(r.x,r.z);g.fillStyle=charColor(r.char,r.color);g.strokeStyle="#fff";g.lineWidth=r.isBot?3:5;g.beginPath();g.arc(x,y,r.isBot?9:14,0,7);g.fill();g.stroke();
-  if(!r.isBot){g.fillStyle="#14213d";g.font="bold 16px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText("나",x,y+1);}}
+ for(const r of rs){const [x,y]=fit(r.x,r.z);g.fillStyle=charColor(r.char,r.color);g.strokeStyle="#fff";g.lineWidth=r.isBot?3:6;g.beginPath();g.arc(x,y,r.isBot?10:15,0,7);g.fill();g.stroke();}
 }
 
 /* ---------- HUD ---------- */
 const BOLT='<svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>';
 $("s0").innerHTML=BOLT;$("s1").innerHTML=BOLT;
 function fmtT(t){if(t<0)t=0;const m=Math.floor(t/60),s=t-m*60;return m+":"+(s<10?"0":"")+s.toFixed(2);}
+function ordinal(n){return n===1?"st":n===2?"nd":n===3?"rd":"th";}
+const PROJ=new THREE.Vector3();
+// 월드 좌표 → 화면 픽셀. 카메라 뒤에 있으면 null
+function toScreen(x,y,z){PROJ.set(x,y,z).project(GFX.camera);return PROJ.z>1?null:[(PROJ.x+1)/2*innerWidth,(1-PROJ.y)/2*innerHeight];}
+// 공격 경고 (아이템전 대비): 호출하면 sec초 동안 내 카트 주변에 빨간 화살표 3개를 띄운다. 스피드전에서는 호출하지 않음
+let attackT=0;
+function showAttackWarn(sec=2){attackT=sec;}
+function updateAttackWarn(dt){
+ attackT=Math.max(0,attackT-dt);const p=RACE&&RACE.rs[0],s=attackT>0&&p?toScreen(p.x,p.y+0.9,p.z):null;
+ $("hAttack").classList.toggle("hide",!s); if(s)$("hAttack").style.transform=`translate(${s[0]}px,${s[1]}px)`;
+}
+// 레이스 시작 때 한 번: 왼쪽 아래 캐릭터 카드
+function prepHUD(){
+ const p=RACE.rs[0];$("hCard").style.setProperty("--cc",charColor(p.char,p.color));
+ $("hCard").innerHTML=avatarSVG(p.char,"down",true,false,false,p.color)+"<b>"+CHARS[p.char].name+"</b>";
+ attackT=0;hudTick=1;
+}
 let hudTick=0;
 function updateHUD(dt){
  const R=RACE,p=R.rs[0],T=R.T;
  hudTick+=dt;
+ const done=p.finished||p.retired,now=done?p.finishT:R.started?R.t:0;
  $("hSpeed").textContent=Math.round(speedOf(p)*KMH);
+ $("hSpeed").classList.toggle("boost",p.boostT>0||p.startBoostT>0);$("hSpeed").classList.toggle("inst",p.instT>0||(p.instWin>0&&p.instCharges>0));
  $("s0").classList.toggle("full",p.boosts>=1);$("s1").classList.toggle("full",p.boosts>=2);
  $("hGauge").firstChild.style.width=(p.boosts>=2?100:p.gauge*100)+"%";$("hGauge").classList.toggle("maxed",p.boosts>=2);
- $("hInst").classList.toggle("on",p.instWin>0&&p.instCharges>0);
- $("hTime").textContent=fmtT(p.finished||p.retired?p.finishT:R.started?R.t:0);
- $("hLap").textContent=Math.min(R.laps,p.lap+1)+"/"+R.laps;
+ $("hTime").textContent=fmtT(now);
+ $("hLapT").textContent=fmtT(p.finished?p.lapTimes[p.lapTimes.length-1]||0:now-p.lapStart);
  if(hudTick>0.1){hudTick=0;
-  const n=R.rs.length;$("hRank").innerHTML=p.rank+"<small>/"+n+"</small>";
+  $("hLap").innerHTML=Math.min(R.laps,p.lap+1)+"<small>/"+R.laps+"</small>";
+  $("hBest").textContent=p.lapTimes.length?fmtT(Math.min(...p.lapTimes)):"-:--.--";
+  const n=R.rs.length;$("hRank").innerHTML=p.rank+"<sup>"+ordinal(p.rank)+"</sup><small>"+p.rank+"/"+n+"</small>";
   const order=[...R.rs].sort((a,b)=>a.rank-b.rank);
-  const listHTML=order.map(r=>`<div class="rrow${r.isBot?"":" me"}${r.finished?" fin":""}">${R.mode===1?`<i class="tm" style="background:${PALETTE[r.color].c}"></i>`:""}<em>${r.rank}</em>${faceHTML(r.char,r.color)}${r.isBot?r.name:"나"}${r.finished?" ✓":""}</div>`).join("");
+  const listHTML=order.map(r=>`<div class="rrow${r.isBot?"":" me"}${r.finished?" fin":""}"><em>${r.rank}</em><i style="background:${charColor(r.char,r.color)}"></i>${r.isBot?r.name:"나"}${r.finished?" ✓":""}</div>`).join("");
   if(R.hudList!==listHTML){$("hList").innerHTML=listHTML;R.hudList=listHTML;}
   drawMinimap();
  }
  // 카운트다운
  const C=$("hCenter");
- if(!R.started){const c=R.countdown;let txt=c>3?"READY":String(Math.ceil(c));
-  if(txt!==R.cdShown){R.cdShown=txt;C.textContent=txt;C.className="center-msg";C.style.color=txt==="READY"?"#fff":"#ffd23f";if(txt!=="READY")beep(520,0.15);}
- } else if(R.goFlash>0){ if(R.cdShown!=="GO"){R.cdShown="GO";C.textContent="GO!";C.style.color="#5fff9b";beep(1040,0.35);} R.goFlash-=dt; if(R.goFlash<=0)C.className="center-msg hide"; }
+ if(!R.started){const c=R.countdown;let txt=c>3?"준비":String(Math.ceil(c));
+  if(txt!==R.cdShown){R.cdShown=txt;C.textContent=txt;C.className="center-msg";C.style.color=txt==="준비"?"#fff":"#ffd23f";if(txt!=="준비")beep(520,0.15);}
+ } else if(R.goFlash>0){ if(R.cdShown!=="GO"){R.cdShown="GO";C.textContent="시작";C.style.color="#5fff9b";beep(1040,0.35);} R.goFlash-=dt; if(R.goFlash<=0)C.className="center-msg hide"; }
  // 역주행
  $("hWarn").classList.toggle("hide",!(p.wrong>70&&!p.finished));
- // 리타이어 카운트
- if(R.retireLeft>=0&&!p.finished&&!p.retired){show("hRetire");$("hRetire").textContent="리타이어까지 "+Math.ceil(R.retireLeft)+"초";} else hide("hRetire");
+ // 종료까지 남은 시간 (1등 도착 후)
+ if(R.retireLeft>=0&&!done&&!R.over){show("hRetire");$("hRetire").textContent="경기 종료까지 "+Math.ceil(R.retireLeft)+"초";} else hide("hRetire");
  // 이벤트 문구
  const fx=p.fx;
  if(fx.start){popMsg("출발 부스터!","blue");whoosh(0.6,0.22);}
@@ -1698,10 +1719,11 @@ function updateHUD(dt){
  if(fx.gaugeFull){popMsg("부스터 충전!","blue");beep(880,0.1,"sine",0.1);setTimeout(()=>beep(1320,0.12,"sine",0.1),90);}
  if(fx.boost){whoosh(0.9,0.28,2600);}
  // 랩 변화
- if(p.lap!==lastLap&&!p.finished){lastLap=p.lap; if(p.lap===R.laps-1&&R.laps>1)bigMsg("FINAL LAP","#ffd23f"); else if(p.lap>0)bigMsg("LAP "+(p.lap+1),"#fff"); beep(760,0.12);}
+ if(p.lap!==lastLap&&!p.finished){lastLap=p.lap; if(p.lap===R.laps-1&&R.laps>1)bigMsg("마지막 바퀴","#ffd23f",1.8); else if(p.lap>0)popMsg((p.lap+1)+"바퀴째","blue"); beep(760,0.12);}
  // 결승
- if(p.finished&&!finishShown){finishShown=true;bigMsg("FINISH!","#5fff9b",2.2);p.diff=3;p.autoPilot=true;beep(660,0.15);setTimeout(()=>beep(990,0.3),160);}
- if(!p.finished&&p.retired&&!finishShown){finishShown=true;bigMsg("리타이어","#ff6b7b",2.2);}
+ if(p.finished&&!finishShown){finishShown=true;bigMsg("완주","#5fff9b",2);p.diff=3;p.autoPilot=true;beep(660,0.15);setTimeout(()=>beep(990,0.3),160);}
+ if(R.over&&resultTimer>0&&resultTimer<=2.4&&!R.endShown){R.endShown=true;bigMsg("경기 종료","#fff",2.4);beep(440,0.4);}
+ updateAttackWarn(dt);
  $("speedlines").style.opacity=(p.boostT>0||p.startBoostT>0)?0.9:0;
 }
 let bigT=0;
@@ -1776,7 +1798,7 @@ function frame(now){
   updateHUD(dt);
   if(bigT>0){bigT-=dt;if(bigT<=0&&RACE.started)$("hCenter").className="center-msg hide";}
   setEngine(speedOf(p),true);
-  if(RACE.over&&resultTimer<0)resultTimer=2.4;
+  if(RACE.over&&resultTimer<0)resultTimer=RACE.t-RACE.rs[0].finishT<1.5&&RACE.rs[0].finished?3.6:2.4; // 내 "완주" 문구가 보인 뒤 "경기 종료"
   if(resultTimer>0){resultTimer-=dt;if(resultTimer<=0)showResult();}
  }
  // 그리기
