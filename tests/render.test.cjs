@@ -15,7 +15,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   console.log('booted',version);await page.screenshot({path:'tests/screenshots/'+version+'-menu.png'});
   await page.evaluate(async()=>{window.measureRAF=requestAnimationFrame.bind(window);window.requestAnimationFrame=()=>0;await new Promise(measureRAF);});
   for(const bots of [1,3,5,7]){
-   const result=await page.evaluate(async bots=>{let seed=42;Math.random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);SEL.bots=bots;SEL.track=0;STATE='menu';startRace();STATE='paused';frame(performance.now());
+   const result=await page.evaluate(async bots=>{let seed=42;Math.random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);SEL.bots=bots;SEL.track=0;STATE='menu';if(window.buildRace){SEL.slots=SEL.slots.map((_,i)=>i<bots?{c:-1,k:-1,d:2,t:-1}:null);buildRace();}else startRace();STATE='paused';frame(performance.now());
     const r=GFX.renderer;for(let i=0;i<5;i++)r.render(GFX.scene,GFX.camera);
     const times=[],begin=performance.now();for(let i=0;i<30;i++){const t=performance.now();r.render(GFX.scene,GFX.camera);r.getContext().finish();times.push(performance.now()-t);await new Promise(measureRAF);}const fps=30000/(performance.now()-begin);
     let meshes=0;MESHES[0].traverse(o=>{if(o.isMesh)meshes++;});
@@ -23,7 +23,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    results.push({version,...result});console.log(JSON.stringify(results.at(-1)));
   }
   if(version==='after'){
-   console.log('restarts',await page.evaluate(()=>{const rows=[];for(let i=0;i<8;i++){STATE='paused';startRace();STATE='paused';frame(performance.now());rows.push({...GFX.renderer.info.memory});}updateHUD(.2);return rows;}));
+   console.log('restarts',await page.evaluate(()=>{const rows=[];for(let i=0;i<8;i++){STATE='paused';buildRace();STATE='paused';frame(performance.now());rows.push({...GFX.renderer.info.memory});}updateHUD(.2);return rows;}));
    await page.evaluate(()=>{RACE.rs.forEach((r,i)=>{if(TAGS[i])TAGS[i].position.set(r.x,r.y+2.7,r.z);});});await page.screenshot({path:'tests/screenshots/after-race.png'});
    console.log('tagcheck',await page.evaluate(()=>RACE.rs.every((r,i)=>i===0?TAGS[i]===null:Math.abs(TAGS[i].position.x-r.x)<1e-9)));
   }
