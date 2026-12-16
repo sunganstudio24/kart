@@ -12,9 +12,3 @@ for(let kart=0;kart<6;kart++)for(let char=0;char<8;char++){
  }
 }
 console.log('PASS 48 kart/character combinations, static and animated KART geometry/material preservation (driver excluded)');
-assert.equal(JSON.stringify(before.KARTS),JSON.stringify(after.KARTS));assert.equal(JSON.stringify(before.DIFFS),JSON.stringify(after.DIFFS));assert.equal(JSON.stringify(before.PHYS),JSON.stringify(after.PHYS));
-for(let kart=0;kart<6;kart++){
- const b=before.makeRacer(T,0,kart,0,0,false,0),a=after.makeRacer(T,0,kart,0,0,false,0);
- for(let step=0;step<2400;step++){const inp={up:step%400<380?1:0,down:step%550>520?1:0,right:step%180>90?1:0,left:0,drift:step%180===100?1:0,boost:step%250===0?1:0};Object.assign(b.inp,inp);Object.assign(a.inp,inp);before.stepRacer(b,1/120,{T,started:true});after.stepRacer(a,1/120,{T,started:true});for(const k of ['x','z','h','vx','vz','gauge','boostT','instT'])assert.equal(a[k],b[k],k);}
-}
-console.log('PASS unchanged normal driving physics across all six karts (14,400 steps)');

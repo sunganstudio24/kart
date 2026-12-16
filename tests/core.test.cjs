@@ -3,7 +3,7 @@ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const script=html.split('<script>')[1].split('</script>')[0];new vm.Script(script);
 const source=script.slice(0,script.indexOf('//{TRACKS'));
 let seed=42;const math=Object.create(Math);math.random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
-const a=vm.runInNewContext(source+';({TRACKS,KARTS,CHARS,DIFFS,PHYS,buildTrack,makeRace,makeRacer,stepRace,stepRacer,updateProgress,respawn,collideRacers,botThink,speedOf})',{Math:math});
+const a=vm.runInNewContext(source+';({TRACKS,KARTS,CHARS,DIFFS,PHYS,buildTrack,makeRace,makeRacer,stepRace,stepRacer,updateProgress,respawn,collideRacers,botThink,speedOf,CONFIG,KMH})',{Math:math});
 let passed=0;function test(name,fn){fn();passed++;console.log('PASS',name);}
 for(let track=0;track<3;track++)for(let laps=1;laps<=3;laps++)test(`ordered checkpoints / reverse / records track=${track} laps=${laps}`,()=>{
  const T=a.buildTrack(a.TRACKS[track]),r=a.makeRacer(T,0,0,0,0,false,0);let t=0;
@@ -31,6 +31,27 @@ test('slow moving bot with no forward progress respawns',()=>{
  const R=a.makeRace(0,2,{kart:0,char:0},1,2),r=R.rs[1];r.vx=3;r.bot.progressT=2.49;r.bot.lastProgress=r.prog;a.botThink(r,.02,{T:R.T,started:true});assert.equal(a.speedOf(r),0);
 });
 test('exactly overlapping racers separate without NaN',()=>{const R=a.makeRace(0,1,{kart:0,char:0},1,2),[p,b]=R.rs;b.x=p.x;b.z=p.z;a.collideRacers(R.rs);assert(Math.abs(b.x-p.x)>2);assert(Number.isFinite(p.vx));});
+// 드리프트·순부 속도 흐름 (벽 없는 넓은 가상 트랙에서 물리만 확인)
+function driftRun(kart,hold,inst){
+ const N=4000,f=v=>new Float32Array(N).fill(v),T={N,step:1.5,L:6000,x:f(0),z:Float32Array.from({length:N},(_,i)=>i*1.5),y:f(0),w:f(1e5),tx:f(0),tz:f(1),cur:f(0),lcur:f(0),line:f(0)};
+ const r=a.makeRacer(T,0,kart,0,0,false,0),K=a.CONFIG.speed.KMH_PER_MS,rows=[];Object.assign(r,{x:0,z:1500,idx:1000,h:0,vx:0,vz:r.k.vmax});let end=null;
+ for(let n=0;n<120*7;n++){const t=n/120,inp={up:1,down:0,left:0,right:0,drift:0,boost:0};
+  if(t<hold)inp.drift=inp.right=1;else if(end===null||t<end+.1)inp.up=0;if(!inst)inp.up=1;
+  Object.assign(r.inp,inp);a.stepRacer(r,1/120,{T,started:true});if(t>=hold&&!r.drifting&&end===null)end=t;
+  rows.push({t:t+1/120,v:a.speedOf(r)*K,ang:r.slipA*180/Math.PI,inst:r.instT>0});}
+ return {rows,end,at:t=>rows[Math.round(t*120)-1],vmax:r.k.vmax*K,gain:r.k.iGain,insts:r.stats.insts};
+}
+for(let kart=0;kart<6;kart++)test('drift entry, deceleration and instant boost flow kart='+kart,()=>{
+ const d=driftRun(kart,1.2,true),v0=d.vmax;
+ assert(d.at(.25).ang>18&&d.at(.25).ang<27);assert(Math.abs(d.at(.5).ang-45)<1.5);assert(d.rows.every(x=>x.ang<=60.01));assert(d.at(1.2).ang>55);
+ assert(v0-d.at(.4).v<4);const dec=(d.at(.5).v-d.at(1.1).v)/.6;assert(dec>=44&&dec<=56,'decel '+dec);
+ assert.equal(d.insts,1);const s=d.at(d.end+.1).v,e=d.at(d.end+.1+.31).v;assert(e-s>=34&&e-s<=51||Math.abs(e-v0)<1,'gain '+(e-s));
+ assert(d.rows.every(x=>x.v<=v0+.01));assert(d.at(d.end+1).v>v0-1.5);
+ const no=driftRun(kart,1.2,false);assert.equal(no.insts,0);assert(no.at(d.end+.5).v<d.at(d.end+.5).v-10);
+});
+test('long drift falls to about 141 km/h and no further',()=>{const d=driftRun(0,4,true);assert(Math.abs(d.at(2.2).v-141)<9,d.at(2.2).v);assert(Math.min(...d.rows.slice(0,480).map(x=>x.v))>138);});
+test('instant boost is ignored after the 0.25 s window',()=>{const T=a.buildTrack(a.TRACKS[0]),r=a.makeRacer(T,0,0,0,0,false,0);r.instWin=.25;r.instCharges=1;r.vz=20;for(let i=0;i<32;i++){r.inp.up=0;a.stepRacer(r,1/120,{T,started:true});}r.inp.up=1;a.stepRacer(r,1/120,{T,started:true});assert.equal(r.stats.insts,0);});
+test('gauge boosters stay within 280-349 km/h and above normal top speed',()=>{for(const k of a.KARTS){const v=k.vmax*k.bPow*a.CONFIG.speed.KMH_PER_MS;assert(v>=280&&v<=349,k.name+v);assert(k.iGain>=35&&k.iGain<=50);}});
 console.log(`${passed} regression tests passed`);
 if(process.argv.includes('--simulate')){const rows=[];
  for(let track=0;track<3;track++)for(let diff=0;diff<5;diff++)for(const bots of [1,3,5,7])for(const laps of [1,2,3]){

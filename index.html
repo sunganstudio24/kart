@@ -131,7 +131,9 @@ kbd{display:inline-block;min-width:34px;padding:4px 9px;border-radius:8px;backgr
 .warn{position:absolute;left:50%;top:20%;transform:translateX(-50%);font-family:"Black Han Sans";font-size:44px;color:#ff4f5e;text-shadow:0 3px 0 #fff}
 .retire{position:absolute;left:50%;top:104px;transform:translateX(-50%);background:rgba(220,40,60,.85);padding:6px 16px;border-radius:12px;font-size:20px}
 .keyhint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font-size:14px;background:rgba(10,20,45,.5);padding:6px 14px;border-radius:999px;opacity:.85}
-#speedlines{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .2s;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.0) 0deg 4deg,rgba(255,255,255,.12) 4deg 5deg);-webkit-mask:radial-gradient(circle at 50% 50%,transparent 32%,#000 75%);mask:radial-gradient(circle at 50% 50%,transparent 32%,#000 75%)}
+#speedlines{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .2s;overflow:hidden;-webkit-mask:radial-gradient(ellipse 72% 72% at 50% 50%,transparent 52%,#000 100%);mask:radial-gradient(ellipse 72% 72% at 50% 50%,transparent 52%,#000 100%)}
+#speedlines::before{content:"";position:absolute;inset:-60%;background:repeating-conic-gradient(from 0deg at 50% 50%,transparent 0deg 2.6deg,rgba(255,255,255,.85) 2.8deg 3.1deg,transparent 3.3deg 6.1deg,rgba(255,255,255,.55) 6.3deg 7deg,transparent 7.2deg 8.3deg,rgba(255,255,255,.75) 8.4deg 8.6deg,transparent 8.8deg 12deg);animation:lines .24s steps(1) infinite}
+@keyframes lines{0%{transform:rotate(0)}33%{transform:rotate(4.3deg)}66%{transform:rotate(8.9deg)}}
 
 /* ---------- 일시정지 / 결과 ---------- */
 .modal{position:fixed;inset:0;background:rgba(8,16,36,.55);display:flex;align-items:center;justify-content:center;z-index:20}
@@ -234,9 +236,9 @@ kbd{display:inline-block;min-width:34px;padding:4px 9px;border-radius:8px;backgr
  <h2>주행 기술</h2>
  <div class="tech">
   <div><b>드리프트</b>방향키를 누른 채 Shift. 길게 누르면 깊게 미끄러지고, 미끄러진 만큼 부스터 게이지가 차요. 게이지가 다 차면 부스터 1개 (최대 2개).</div>
-  <div><b>순간 부스터</b>드리프트가 끝나는 순간 ↑를 떼었다가 다시 누르기. 0.5초 안에 눌러야 해요.</div>
+  <div><b>순간 부스터</b>드리프트가 끝나는 순간 ↑를 떼었다가 다시 누르기. 0.25초 안에 눌러야 해요. 드리프트로 잃은 속도를 되찾아 줘요.</div>
   <div><b>커팅</b>드리프트 중에 반대 방향키 + Shift를 짧게. 자세를 바로잡으면서 순간 부스터를 2번 쓸 수 있어요.</div>
-  <div><b>톡톡이 (끌기)</b>드리프트 중 Shift는 놓고 같은 방향키를 톡톡 두드리기. 미끄러짐을 유지하면서 속도가 붙어요.</div>
+  <div><b>톡톡이 (끌기)</b>드리프트 중 Shift는 놓고 같은 방향키를 톡톡 두드리기. 미끄러짐을 유지하면서 속도가 덜 줄어요.</div>
   <div><b>연타 드리프트</b>드리프트 → 끝나자마자 다시 드리프트하면서 ↑ 다시 누르기를 반복. 순간 부스터가 계속 이어져요.</div>
   <div><b>출발 부스터</b>카운트다운이 끝나기 직전(GO 0.25초 전)에 ↑. 너무 일찍 누르면 실패해요.</div>
  </div>
@@ -281,6 +283,52 @@ kbd{display:inline-block;min-width:34px;padding:4px 9px;border-radius:8px;backgr
 /* ===================== CORE: 트랙 · 카트 · 물리 · 봇 ===================== */
 "use strict";
 
+/* =====================================================================
+   CONFIG : 손맛 조정용 수치. 여기 숫자만 바꾸면 게임 전체(봇 포함)에 적용된다.
+   속도는 모두 HUD 속도계 기준 km/h, 시간은 초, 각도는 도(°).
+   ===================================================================== */
+const CONFIG={
+ speed:{
+  KMH_PER_MS:5.946,      // 내부 m/s → HUD km/h 배율 (루키 R1 37.0m/s = 220km/h). 표시만 바뀌고 실제 빠르기는 그대로
+ },
+ drift:{
+  ENTRY_T:0.5,           // 진입: 이 시간 동안 0° → ANGLE까지 부드럽게 회전
+  ANGLE:45,              // 기본 드리프트 각도
+  ANGLE_MAX:60,          // 방향키를 계속 꺾고 있을 때 최대 각도
+  OVER_RATE:35,          // ANGLE → ANGLE_MAX로 더 꺾이는 빠르기(°/초)
+  FREE_T:0.4,            // 진입 후 감속이 거의 없는 시간
+  FREE_DECEL:5,          // 위 시간 동안의 감속(km/h/초)
+  DECEL:52,              // 이후 감속(km/h/초). 카트별 keep(드리프트 탄력)으로 나눔
+  DECEL_MIN:45, DECEL_MAX:55, // 카트 보정 후 감속의 범위
+  MIN_KMH:140,           // 긴 드리프트에서 떨어지는 하한 속도
+  TURN:2.45,             // 드리프트 중 진행 방향이 꺾이는 빠르기
+  RECOVER:125,           // 키를 다 놓았을 때 자세가 펴지는 빠르기(°/초)
+  DRAG_RECOVER:45,       // 드리프트 키만 놓고 방향키는 유지할 때(끌기)
+  COUNTER_RECOVER:190,   // 반대 방향키
+  TAP_HOLD_T:0.16,       // 톡톡이 한 번에 각도가 유지되는 시간
+  TAP_GAIN:1.5,          // 톡톡이 한 번에 되찾는 속도(km/h, 최고속까지만)
+ },
+ inst:{                  // 순간부스터(순부) : 드리프트로 잃은 속도를 되찾는 용도. 회복량은 KARTS의 iGain
+  WINDOW:0.25,           // 드리프트가 끝난 뒤 입력을 받아주는 시간
+  TIME:0.35,             // 지속 시간
+  GAIN_T:0.3,            // 이 시간 안에 iGain만큼 회복
+  RECOVER_T:0.5,         // 순부가 끝난 뒤 최고속까지 천천히 복귀하는 시간
+ },
+ bot:{                   // 봇이 드리프트를 거는 기준
+  START_REQ:0.8,         // 일반 조향 한계의 이 비율을 넘는 코너에서 시작(작을수록 일찍)
+  MIN_TURN:28,           // 이 각도(°)보다 많이 꺾이는 코너에서만
+  LOOK_T:0.9,            // 남은 회전을 재는 앞 거리(초)
+  RELEASE:36,            // 남은 회전이 이 각도(°) 아래면 키를 놓음
+ },
+ boost:{ ACCEL:2.6, DRIFT_LOSS:0.5 }, // 게이지 부스터: 가속 배율 / 드리프트 감속 비율. 세기·시간은 KARTS의 bPow·bDur
+ camera:{
+  DIST:4.4, HEIGHT:2.4,  // 카트와의 거리·높이
+  BOOST_BACK:1.3,        // 부스터 때 뒤로 물러나는 거리
+  FOLLOW:7.5,            // 진행 방향을 따라가는 빠르기(클수록 즉각적)
+ },
+ fx:{ SKID_LIFE:1.6, SKID_COLOR:0xff8a1f }, // 스키드 자국이 사라지는 시간·색
+};
+
 /* ---------- 트랙 데이터 [x, z, 높이, 폭] (전부 오리지널 코스) ---------- */
 const TRACKS = [
  {id:"village", name:"햇살 마을 한바퀴", sub:"부드러운 코너 위주 · 입문", theme:"village",
@@ -292,19 +340,19 @@ const TRACKS = [
 ];
 
 /* ---------- 카트 6종 (오리지널) : 수치는 내부 물리값 ---------- */
-// vmax 최고속(m/s) acc 가속 turn 조향 charge 게이지충전 bDur 부스터지속 bPow 부스터출력 iPow 순부출력 keep 드리프트탄력(감속↓) mass 무게
+// vmax 최고속(m/s) acc 가속 turn 조향 charge 게이지충전 bDur 부스터지속 bPow 부스터출력(최고속 배율) iGain 순부 회복량(km/h) keep 드리프트탄력(감속↓) mass 무게
 const KARTS = [
- {name:"루키 R1",  type:"밸런스형",  color:"#ff5a4f", vmax:37.0, acc:17.0, turn:1.00, charge:1.00, bDur:3.0, bPow:1.30, iPow:1.10, keep:1.00, mass:1.00},
- {name:"썬더 X",   type:"최고속형",  color:"#ffc531", vmax:38.6, acc:14.5, turn:0.94, charge:0.86, bDur:2.9, bPow:1.31, iPow:1.09, keep:0.96, mass:1.08},
- {name:"플로우 S", type:"게이지형",  color:"#2fc3ff", vmax:36.45, acc:16.5, turn:1.05, charge:1.24, bDur:2.8, bPow:1.28, iPow:1.10, keep:1.05, mass:0.95},
- {name:"버스트 V", type:"부스터형",  color:"#b46bff", vmax:36.7, acc:16.0, turn:0.98, charge:1.0, bDur:3.8, bPow:1.33, iPow:1.08, keep:0.98, mass:1.02},
- {name:"그립 K",   type:"코너형",    color:"#3fd38b", vmax:36.5, acc:18.4, turn:1.12, charge:1.06, bDur:2.9, bPow:1.29, iPow:1.11, keep:1.18, mass:0.96},
- {name:"제트 Z",   type:"순부형",    color:"#ff7fbf", vmax:36.6, acc:16.8, turn:1.02, charge:0.95, bDur:2.8, bPow:1.29, iPow:1.17, keep:1.02, mass:0.98}
+ {name:"루키 R1",  type:"밸런스형",  color:"#ff5a4f", vmax:37.0, acc:17.0, turn:1.00, charge:1.00, bDur:3.0, bPow:1.36, iGain:43, keep:1.00, mass:1.00},
+ {name:"썬더 X",   type:"최고속형",  color:"#ffc531", vmax:38.6, acc:14.5, turn:0.94, charge:0.86, bDur:2.9, bPow:1.36, iGain:38, keep:0.96, mass:1.08},
+ {name:"플로우 S", type:"게이지형",  color:"#2fc3ff", vmax:36.45, acc:16.5, turn:1.05, charge:1.24, bDur:2.8, bPow:1.33, iGain:42, keep:1.05, mass:0.95},
+ {name:"버스트 V", type:"부스터형",  color:"#b46bff", vmax:36.7, acc:16.0, turn:0.98, charge:1.0, bDur:3.8, bPow:1.50, iGain:36, keep:0.98, mass:1.02},
+ {name:"그립 K",   type:"코너형",    color:"#3fd38b", vmax:36.5, acc:18.4, turn:1.12, charge:1.06, bDur:2.9, bPow:1.34, iGain:45, keep:1.18, mass:0.96},
+ {name:"제트 Z",   type:"순부형",    color:"#ff7fbf", vmax:36.6, acc:16.8, turn:1.02, charge:0.95, bDur:2.8, bPow:1.34, iGain:48, keep:1.02, mass:0.98}
 ];
 // 메뉴용 1~10 등급
 function kartGrades(k){
  const g=(v,a,b)=>Math.max(1,Math.min(10,Math.round(1+9*(v-a)/(b-a))));
- return [["최고속도",g(k.vmax,35.6,38.8)],["가속",g(k.acc,14,18.6)],["코너링",g(k.turn*0.6+k.keep*0.4,0.93,1.13)],["게이지 충전",g(k.charge,0.84,1.26)],["부스터",g(k.bDur*k.bPow,3.5,4.9)],["순간부스터",g(k.iPow,1.07,1.18)]];
+ return [["최고속도",g(k.vmax,35.6,38.8)],["가속",g(k.acc,14,18.6)],["코너링",g(k.turn*0.6+k.keep*0.4,0.93,1.13)],["게이지 충전",g(k.charge,0.84,1.26)],["부스터",g(k.bDur*k.bPow,3.5,5.8)],["순간부스터",g(k.iGain,34,51)]];
 }
 
 /* ---------- 캐릭터 8명 (오리지널, 외형만 다름) ---------- */
@@ -450,8 +498,8 @@ function localCoord(T,i,px,pz){const dx=px-T.x[i],dz=pz-T.z[i];return [dx*T.tx[i
 function roadHeight(T,i,along){const N=T.N,j=along>=0?(i+1)%N:(i-1+N)%N,f=Math.min(1,Math.abs(along)/T.step);return T.y[i]+(T.y[j]-T.y[i])*f;}
 
 /* ---------- 레이서 ---------- */
-const PHYS={GRIP:11, DRIFT_GRIP_REL:3.2, TURN:1.62, DRIFT_TURN:2.55, R:1.15,
- INST_WIN:0.5, INST_T:0.42, START_T:1.35, CHARGE:0.034, SPEEDK:5.6 /* m/s → km/h 표시 배율 */};
+const PHYS={GRIP:11, DRIFT_GRIP_REL:3.2, TURN:1.62, R:1.15, START_T:1.35, CHARGE:0.030};
+const DEG=Math.PI/180, KMH=CONFIG.speed.KMH_PER_MS; // 속도: m/s × KMH = HUD km/h
 
 function makeRacer(T,id,kartIdx,charIdx,slot,isBot,diff){
  const k=KARTS[kartIdx];
@@ -465,7 +513,7 @@ function makeRacer(T,id,kartIdx,charIdx,slot,isBot,diff){
   inp:{up:0,down:0,left:0,right:0,drift:0,boost:0}, prevInp:{up:0,down:0,left:0,right:0,drift:0,boost:0},
   // 상태
   drifting:false, dDir:0, driftT:0, slip:0, recoverT:0,
-  gauge:0, boosts:0, boostT:0, instT:0, instWin:0, instCharges:0, cutFlag:false, tapT:0, tapGrip:0, startBoost:false,
+  gauge:0, boosts:0, boostT:0, instT:0, instWin:0, instCharges:0, instV:0, instRec:0, slipA:0, slip0:0, entry:false, cutFlag:false, tapT:0, tapGrip:0, startBoost:false,
   wallT:0, lastWall:0, wrong:0, bump:0, fx:{drift:0,inst:0,cut:0,tap:0,boost:0,gaugeFull:0,start:0},
   bot:{lane:(Math.random()-0.5)*0.3, think:0, err:0, errT:0, wantInst:false, instDelay:0, boostHold:0, driftHold:0},
   stats:{drifts:0,insts:0,cuts:0,boostsUsed:0,walls:0}
@@ -492,40 +540,53 @@ function stepRacer(r,dt,ctx){
 
  /* --- 부스터 --- */
  if(pressed(r,"boost")&&r.boosts>0){r.boosts--;r.boostT=k.bDur;r.fx.boost=1;r.stats.boostsUsed++;}
- /* --- 순간 부스터: 드리프트가 끝난 뒤 0.5초 안에 ↑를 다시 누름 --- */
+ /* --- 순간 부스터: 드리프트가 끝난 직후(CONFIG.inst.WINDOW) ↑를 다시 누름. 게이지 부스터와 별개로 최고속까지만 회복 --- */
  if(pressed(r,"up")&&r.instWin>0&&r.instCharges>0){
-  r.instCharges--; r.instT=PHYS.INST_T; r.instWin=r.instCharges>0?0.3:0; r.fx.inst=1; r.stats.insts++;
+  r.instCharges--; r.instT=CONFIG.inst.TIME; r.instV=k.iGain/KMH; r.instRec=0; r.instWin=r.instCharges>0?CONFIG.inst.WINDOW:0; r.fx.inst=1; r.stats.insts++;
  }
  /* --- 드리프트 시작 / 커팅 --- */
  if(pressed(r,"drift")){
   if(r.drifting&&steer!==0&&steer===-r.dDir&&r.driftT>0.12){
-   const d=r.dDir; endDrift(r,true); r.fx.cut=1; r.stats.cuts++;
-   r.h=course-(-d)*0.0 + angDiff(r.h,course)*0.35;  // 자세 바로잡기: 미끄러진 각도 65% 정리
+   endDrift(r,true); r.fx.cut=1; r.stats.cuts++;
+   r.h=course+angDiff(r.h,course)*0.35;  // 자세 바로잡기: 미끄러진 각도 65% 정리
   } else if(!r.drifting&&steer!==0&&spd>9&&fwdNow>0.7){
    r.drifting=true; r.dDir=steer; r.driftT=0; r.stats.drifts++; r.fx.drift=1;
-   r.slipA=Math.max(0.24,-r.dDir*angDiff(r.h,course));
+   r.slipA=r.slip0=Math.max(0,Math.min(CONFIG.drift.ANGLE*DEG,-r.dDir*angDiff(r.h,course))); r.entry=true; r.instRec=0;
   }
  }
 
+ // 순부 회복: GAIN_T 동안 iGain만큼, 평소 최고속을 넘지 않게
+ const instGive=v=>{const cap=vmaxBase(r),d=Math.min(r.instV,k.iGain/KMH/CONFIG.inst.GAIN_T*dt);r.instV-=d;return v<cap?Math.min(cap,v+d):v;};
  if(r.drifting){
   /* ===== 드리프트: 진행방향은 호를 그리고, 차체는 안쪽으로 비틀린 상태 ===== */
   r.driftT+=dt;
   // 톡톡이(끌기): 드리프트 중 같은 방향키를 톡 → 각도 유지 + 탈출 가속
+  const DR=CONFIG.drift, A=DR.ANGLE*DEG, AM=DR.ANGLE_MAX*DEG;
   if(pressed(r,r.dDir>0?"right":"left")&&r.driftT>0.15&&r.slipA>0.1&&spd>14){
-   r.tapGrip=0.16; r.fx.tap=1; r.stats.taps=(r.stats.taps||0)+1;
-   const cap=vmax*1.02; if(spd<cap) spd=Math.min(cap,spd+1.0*k.keep);
+   r.tapGrip=DR.TAP_HOLD_T; r.fx.tap=1; r.stats.taps=(r.stats.taps||0)+1;
+   const cap=vmaxBase(r); if(spd<cap) spd=Math.min(cap,spd+DR.TAP_GAIN/KMH);
   }
   const into=steer===r.dDir, counter=steer===-r.dDir;
-  const tScale=into?1:counter?0.30:(inp.drift?0.62:0.32);
-  course-= r.dDir*PHYS.DRIFT_TURN*k.turn*ts*tScale*dt;
-  let target=inp.drift?(into?0.62:0.5):(r.tapGrip>0?0.45:(into?0.30:0));
-  if(counter) target=0;
-  const rate=counter?3.4:(target>r.slipA?(r.driftT<0.25?4.6:3.0):(target===0?4.4:1.6));
-  r.slipA+=(target-r.slipA)*Math.min(1,rate*dt*2.2);
-  r.slipA=Math.max(0,Math.min(0.75,r.slipA));
+  // 차체 각도: 진입 동안은 S자 곡선으로 ANGLE까지, 그 뒤에는 키 상태에 따라 일정한 빠르기로
+  if(counter||!(inp.drift||into)) r.entry=false;
+  if(r.entry&&r.driftT<DR.ENTRY_T){ const u=r.driftT/DR.ENTRY_T; r.slipA=r.slip0+(A-r.slip0)*u*u*(3-2*u); }
+  else {
+   r.entry=false; let target,rate;
+   if(counter){target=0;rate=DR.COUNTER_RECOVER;}
+   else if(inp.drift){target=into?AM:A;rate=r.slipA<A?ANGLE_RATE():DR.OVER_RATE;}
+   else if(r.tapGrip>0){target=r.slipA;rate=0;}
+   else {target=0;rate=into?DR.DRAG_RECOVER:DR.RECOVER;}
+   const d=target-r.slipA, m=rate*DEG*dt; r.slipA+=Math.abs(d)<=m?d:Math.sign(d)*m;
+  }
+  r.slipA=Math.max(0,Math.min(AM,r.slipA));
+  // 진행 방향: 차체가 돌아간 만큼 힘이 실린다
+  const tScale=(into?1:counter?0.2:inp.drift?0.6:0.35)*Math.min(1,0.35+0.65*r.slipA/A);
+  course-= r.dDir*DR.TURN*k.turn*ts*tScale*dt;
   r.h=course-r.dDir*r.slipA;
-  // 드리프트 감속 (드리프트 탄력이 좋으면 덜 줄어듦)
-  spd-=spd*Math.sin(r.slipA)*0.50/k.keep*((r.boostT>0||r.instT>0)?0.5:1)*dt;
+  // 감속: 진입 직후는 거의 없고, 이후 초당 45~55km/h. 하한 근처에서는 서서히 멈춤
+  const loss=r.driftT<DR.FREE_T?DR.FREE_DECEL:Math.max(DR.DECEL_MIN,Math.min(DR.DECEL_MAX,DR.DECEL/k.keep));
+  if(r.instT<=0) spd-=loss/KMH*Math.max(0,Math.min(1,(spd*KMH-DR.MIN_KMH)/12))*(r.boostT>0?CONFIG.boost.DRIFT_LOSS:1)*dt;
+  if(inp.down) spd=Math.max(0,spd-20*dt);
   // 게이지
   const side=spd*Math.sin(r.slipA);
   if(r.boosts<2||r.gauge<0.999){
@@ -533,10 +594,11 @@ function stepRacer(r,dt,ctx){
    if(r.gauge>=1){ if(r.boosts<2){r.boosts++;r.gauge-=1;r.fx.gaugeFull=1;} else r.gauge=0.999; }
   }
   r.slip=r.slipA*r.dDir;
-  if((r.slipA<0.1&&!inp.drift&&r.driftT>0.15)||spd<7) endDrift(r,false);
-  // 가속 (드리프트 중에도 ↑는 조금 먹힘)
-  if(r.boostT>0||r.instT>0||(r.startBoostT||0)>0){ if(spd<vmax) spd=Math.min(vmax,spd+k.acc*2.6*dt); }
-  else if(inp.up&&spd<vmax) spd+=k.acc*0.25*Math.max(0,1-spd/vmax)*dt;
+  if((r.slipA<0.1&&(counter||!inp.drift)&&r.driftT>0.15)||spd<7) endDrift(r,false);
+  // 가속: 게이지 부스터 · 순부 중이거나, 하한 속도보다 느릴 때만
+  if(r.boostT>0||(r.startBoostT||0)>0){ if(spd<vmax) spd=Math.min(vmax,spd+k.acc*CONFIG.boost.ACCEL*dt); }
+  else if(r.instT>0) spd=instGive(spd);
+  else if(inp.up&&spd*KMH<DR.MIN_KMH) spd+=k.acc*0.5*dt;
   if(spd>vmax) spd-=(spd-vmax)*1.6*dt;
   r.vx=Math.sin(course)*spd; r.vz=Math.cos(course)*spd;
  } else {
@@ -545,12 +607,16 @@ function stepRacer(r,dt,ctx){
   let vF=r.vx*fx+r.vz*fz, vS=r.vx*rx+r.vz*rz;
   const rateN=PHYS.TURN*k.turn*ts;
   r.h-= steer*rateN*dt*(vF<0?-1:1);
-  let acc=0; const boosting=r.boostT>0||r.instT>0||(r.startBoostT||0)>0;
-  if(boosting) acc=k.acc*2.6;
+  let acc=0; const boosting=r.boostT>0||(r.startBoostT||0)>0, insting=!boosting&&r.instT>0;
+  if(boosting) acc=k.acc*CONFIG.boost.ACCEL;
+  else if(insting) vF=instGive(vF);
   else if(inp.up) acc=k.acc*Math.max(0.12,1-Math.pow(Math.max(0,vF)/vmax,2.2));
-  if((inp.up||boosting)&&vF<vmax) vF=Math.min(vmax,vF+acc*dt);
+  // 순부가 끝난 뒤에는 RECOVER_T 동안 일정하게 최고속까지 복귀
+  if(r.instRec>0&&(r.wallT>0||inp.down||boosting)) r.instRec=0;
+  if(r.instRec>0){ if(inp.up&&vF<vmax) vF+=(vmax-vF)*Math.min(1,dt/r.instRec); }
+  else if((inp.up||boosting)&&vF<vmax) vF=Math.min(vmax,vF+acc*dt);
   if(inp.down){ if(vF>0.5) vF-=34*dt; else vF=Math.max(-9,vF-12*dt); }
-  if(!inp.up&&!inp.down&&!boosting) vF-=vF*0.55*dt+Math.sign(vF)*0.8*dt;
+  if(!inp.up&&!inp.down&&!boosting&&!insting&&r.instWin<=0) vF-=vF*0.55*dt+Math.sign(vF)*0.8*dt;
   if(vF>vmax) vF-=(vF-vmax)*1.6*dt;
   let grip=PHYS.GRIP;
   if(r.recoverT>0) grip=PHYS.DRIFT_GRIP_REL+(PHYS.GRIP-PHYS.DRIFT_GRIP_REL)*(1-r.recoverT/0.28);
@@ -563,7 +629,8 @@ function stepRacer(r,dt,ctx){
  r.recoverT=Math.max(0,r.recoverT-dt); r.tapGrip=Math.max(0,(r.tapGrip||0)-dt);
 
  /* --- 타이머 --- */
- r.boostT=Math.max(0,r.boostT-dt); r.instT=Math.max(0,r.instT-dt); r.instWin=Math.max(0,r.instWin-dt);
+ r.boostT=Math.max(0,r.boostT-dt); r.instRec=Math.max(0,r.instRec-dt);
+ if(r.instT>0){ r.instT=Math.max(0,r.instT-dt); if(r.instT<=0){ r.instV=0; if(!r.drifting)r.instRec=CONFIG.inst.RECOVER_T; } } r.instWin=Math.max(0,r.instWin-dt);
  r.startBoostT=Math.max(0,(r.startBoostT||0)-dt); r.wallT=Math.max(0,r.wallT-dt);
  if(r.instWin<=0)r.instCharges=0;
 
@@ -583,7 +650,8 @@ function stepRacer(r,dt,ctx){
    const keep=hit<0.35?1-(0.08+hit*0.35):1-Math.min(0.55,hit*0.8+0.03);
    r.vx*=keep; r.vz*=keep;
    // 스치기(hit<0.35)는 속도만 조금, 드리프트 유지 / 세게 박을 때만 드리프트·순부·부스터 손실
-   if(hit>0.35){ if(r.drifting)endDrift(r,false); if(hit>0.5){r.instWin=0; r.instCharges=0;} r.boostT*=0.6; if(r.wallT<=0){r.stats.walls++;r.lastWall=hit;} r.wallT=0.35; }
+   if(hit>0.35){ if(r.drifting){ endDrift(r,false); const c2=Math.atan2(r.vx,r.vz); r.h=c2+angDiff(r.h,c2)*0.25; } // 크게 꺾인 채 벽을 향해 끼지 않게 자세를 편다
+    if(hit>0.5){r.instWin=0; r.instCharges=0;} r.boostT*=0.6; if(r.wallT<=0){r.stats.walls++;r.lastWall=hit;} r.wallT=0.35; }
    const tA=Math.atan2(T.tx[r.idx],T.tz[r.idx]), d=angDiff(tA,r.h);
    if(Math.abs(d)<1.4) r.h+=d*Math.min(1,hit*1.4)*0.35;
    if(r.drifting){ const c2=Math.atan2(r.vx,r.vz); r.h=c2-r.dDir*r.slipA; }
@@ -596,13 +664,15 @@ function copyInp(r){const a=r.inp,b=r.prevInp;b.up=a.up;b.down=a.down;b.left=a.l
 function endDrift(r,cut){
  if(!r.drifting)return;
  r.drifting=false; r.dDirLast=r.dDir; r.dDir=0; r.recoverT=0.28; r.slipA=0;
- r.instWin=PHYS.INST_WIN; r.instCharges=cut?2:1;
+ r.instWin=CONFIG.inst.WINDOW; r.instCharges=cut?2:1;
 }
+function ANGLE_RATE(){return CONFIG.drift.ANGLE/CONFIG.drift.ENTRY_T;} // 풀렸던 드리프트를 다시 잡을 때(°/초)
+// 부스터를 뺀 평소 최고속 (순부·톡톡이가 넘지 못하는 선)
+function vmaxBase(r){return r.k.vmax*(r.isBot||r.autoPilot?DIFFS[r.diff].speed:1)*(1+(r.catchup||0));}
 function vmaxEff(r,ctx){
  const k=r.k;let v=k.vmax;
  if(r.boostT>0) v=k.vmax*k.bPow;
  else if(r.startBoostT>0) v=k.vmax*1.22;
- else if(r.instT>0) v=k.vmax*k.iPow;
  if(r.isBot||r.autoPilot) v*=DIFFS[r.diff].speed;
  return v*(1+(r.catchup||0));
 }
@@ -649,7 +719,7 @@ function botThink(r,dt,ctx){
  let kmax=0,knear=0; const a0=Math.round(3/T.step),a1=Math.round((22+spd*0.5)/T.step),an=Math.round((9+spd*0.3)/T.step);
  for(let i=a0;i<a1;i++){const c=T.lcur[(r.idx+i)%N];if(Math.abs(c)>Math.abs(kmax))kmax=c;if(i<an&&Math.abs(c)>Math.abs(knear))knear=c;}
  const ts=Math.min(1,spd/7)*(1-Math.min(0.28,spd/150));
- const capN=PHYS.TURN*k.turn*ts, capD=PHYS.DRIFT_TURN*k.turn*ts*0.9;
+ const capN=PHYS.TURN*k.turn*ts, capD=CONFIG.drift.TURN*k.turn*ts*0.9;
  const req=spd*Math.abs(kmax)*1.08, reqN=spd*Math.abs(knear)*1.08;
  const cdir=knear>0?-1:1;                     // 코너 방향 (오른쪽=+1)
  inp.left=inp.right=0; inp.drift=0; inp.up=1; inp.down=0;
@@ -657,27 +727,34 @@ function botThink(r,dt,ctx){
  const want=da<0?1:-1;
  if(!r.drifting){
   if(Math.abs(da)>0.025) steerTo(want);
-  const wantDrift=reqN>capN*0.9&&spd>17&&Math.random()<Math.max(0.15,D.drift);
+  // 앞으로 돌아야 할 각도가 충분히 큰 코너에서만 드리프트 (진입 0.5초 + 자세 펴기까지 끝낼 거리가 필요)
+  const bend=turnLeft(T,r,course,spd*CONFIG.bot.LOOK_T)*cdir;
+  const wantDrift=reqN>capN*CONFIG.bot.START_REQ&&bend>CONFIG.bot.MIN_TURN*DEG&&spd>17&&(b.driftGo=b.driftGo||Math.random()<Math.max(0.15,D.drift));
+  if(reqN<capN*0.5) b.driftGo=false;
   if(wantDrift&&(b.driftCool||0)<=0&&want===cdir){ steerTo(cdir); inp.drift=r.prevInp.drift?0:1; b.driftCool=0.3; }
   if(req>capN*1.05&&!wantDrift){ inp.up=0; if(req>capN*1.4) inp.down=1; }
  } else {
   // 드리프트 중: 진행방향(course) 기준으로 목표가 안쪽이면 계속 감고, 바깥이면 정리
   const inside=(da<0?1:-1)===r.dDir, need=Math.abs(da);
-  if(inside&&need>0.03){ steerTo(r.dDir); inp.drift=(need>0.10&&Math.abs(kmax)>0.02)?1:0;
+  const left=turnLeft(T,r,course,spd*CONFIG.bot.LOOK_T)*r.dDir, entering=r.entry&&r.driftT<CONFIG.drift.ENTRY_T*0.9;
+  if(entering&&(inside||need<0.12)){ // 진입은 끝까지: 키를 유지해 45°까지 돌린다
+   inp.drift=1; if(inside) steerTo(r.dDir);
+  }
+  else if(inside&&need>0.03){ if(need>0.06||!inp.drift) steerTo(r.dDir); inp.drift=left>CONFIG.bot.RELEASE*DEG&&b.hold!==false?1:0; if(!inp.drift){ b.hold=false; inp.left=inp.right=0; if(need>0.2) steerTo(r.dDir); } // 남은 회전이 적으면 놓아서 자세를 편다
    // 톡톡이: 고수 이상은 드리프트를 놓은 상태에서 방향키를 톡톡
-   if(!inp.drift&&D.tap>0&&r.driftT>0.18&&Math.random()<D.tap){ b.tapT=(b.tapT||0)-dt; if(b.tapT<=0){ inp.left=inp.right=0; b.tapT=0.11; } } }
+   if(!inp.drift&&D.tap>0&&need>0.2&&r.driftT>0.18&&Math.random()<D.tap){ b.tapT=(b.tapT||0)-dt; if(b.tapT<=0){ inp.left=inp.right=0; b.tapT=0.11; } } }
   else if(!inside&&need>0.05){
-   if(Math.random()<D.inst*0.6&&!b.cutTry&&r.driftT>0.25){ steerTo(-r.dDir); inp.drift=r.prevInp.drift?0:1; b.cutTry=true; }
+   if(Math.random()<D.inst*0.6&&!b.cutTry&&r.driftT>0.6){ steerTo(-r.dDir); inp.drift=r.prevInp.drift?0:1; b.cutTry=true; }
    else steerTo(-r.dDir);
   }
   if(req>capD*1.12) inp.up=0;
  }
- b.driftCool=(b.driftCool||0)-dt; if(!r.drifting) b.cutTry=false;
+ b.driftCool=(b.driftCool||0)-dt; if(!r.drifting){ b.cutTry=false; b.hold=true; }
  // 벽 회피
  if(room<0.9&&vLat>2.5){ if(r.drifting) inp.drift=0; else steerTo(lat>0?-1:1); }
  // 순간 부스터: ↑를 떼었다 다시
  if(r.instWin>0&&r.instCharges>0){
-  if(!b.wantInst){ b.wantInst=Math.random()<D.inst; b.instDelay=0.04+Math.random()*0.16*(1.2-D.inst); }
+  if(!b.wantInst){ b.wantInst=Math.random()<D.inst; b.instDelay=(0.03+Math.random()*(1.25-D.inst)*0.8)*CONFIG.inst.WINDOW; } // 못하는 봇은 늦어서 놓치기도 한다
   if(b.wantInst){ b.instDelay-=dt; if(b.instDelay<=0) inp.up=r.prevInp.up?0:1; }
  } else b.wantInst=false;
  // 부스터: 앞으로 부스터 주행 거리만큼 곧을 때만
@@ -700,10 +777,12 @@ function botThink(r,dt,ctx){
  }
  if(b.stuck>1.6){ respawn(r,T); b.stuck=0; }
 }
+// 진행 방향에서 dist(m) 앞 트랙 방향까지 남은 회전 (오른쪽이 +)
+function turnLeft(T,r,course,dist){const i=(r.idx+Math.round(dist/T.step))%T.N;return -angDiff(Math.atan2(T.tx[i],T.tz[i]),course);}
 function angDiff(a,b){let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d;}
 function respawn(r,T){
  if(r.finished||r.retired)return;
- r.instWin=0;r.instCharges=0;r.startBoostT=0;r.tapGrip=0;r.slip=0;r.slipA=0;r.recoverT=0;
+ r.instWin=0;r.instCharges=0;r.instV=0;r.instRec=0;r.entry=false;r.startBoostT=0;r.tapGrip=0;r.slip=0;r.slipA=0;r.recoverT=0;
  const i=r.idx; r.y=T.y[i]; r.x=T.x[i]; r.z=T.z[i]; r.h=Math.atan2(T.tx[i],T.tz[i]); r.vx=r.vz=0; r.drifting=false; r.boostT=0; r.instT=0;
 }
 
@@ -858,8 +937,8 @@ function disposeObjects(roots){
  textures.forEach(t=>t.dispose());materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());
 }
 function clearRaceGraphics(){
- disposeObjects([...MESHES,...TAGS,SMOKE&&SMOKE.pts,FIRE&&FIRE.pts,SKIDS&&SKIDS.mesh]);
- MESHES=[];TAGS=[];SMOKE=FIRE=SKIDS=null;
+ disposeObjects([...MESHES,...TAGS,...INSTFX,SMOKE&&SMOKE.pts,FIRE&&FIRE.pts,SKIDS&&SKIDS.mesh]);
+ MESHES=[];TAGS=[];INSTFX=[];SMOKE=FIRE=SKIDS=null;
 }
 // Merge only siblings that share material and shadow flags. Animated groups,
 // wheel pivots, head, body roll, flames and the steering wheel remain separate.
@@ -1231,9 +1310,9 @@ function updateKartMesh(m,r,dt,t){
  const bob=Math.sin(t*28+r.id)*0.012*Math.min(1,spd/10)+(r.bump>0?Math.sin(r.bump*40)*0.05:0);
  u.body.position.y=bob; r.bump=Math.max(0,(r.bump||0)-dt);
  u.head.rotation.z=-u.roll*0.6; u.head.rotation.y+=((sr*0.25)-u.head.rotation.y)*Math.min(1,dt*6);
- const boosting=r.boostT>0||r.startBoostT>0, inst=r.instT>0;
- for(const f of u.flames){ f.visible=boosting||inst; const s=boosting?(1+Math.sin(t*60+r.id)*0.18):0.65; f.scale.set(s,s,s*(boosting?1.2:0.8)); }
- u.flameM.color.setHex(boosting?0x6fd2ff:0xffb347);
+ // 게이지 부스터만 파란 불꽃. 순부는 makeInstFx의 흰 줄기로 따로 표시
+ const boosting=r.boostT>0||r.startBoostT>0;
+ for(const f of u.flames){ f.visible=boosting; u.flameM.color.setHex(0x6fd2ff); const s=1+Math.sin(t*60+r.id)*0.18; f.scale.set(s,s,s*1.2); }
 }
 
 /* ---------- 파티클 (연기 · 불꽃) ---------- */
@@ -1265,32 +1344,66 @@ function stepParticles(P,dt){
 }
 
 /* ---------- 스키드 마크 ---------- */
+// 이전 위치와 현재 위치를 잇는 띠. 조각마다 생긴 시각을 들고 있어 셰이더가 알아서 흐려지게 한다.
 function makeSkids(max){
- const g=new THREE.PlaneGeometry(0.32,0.5); g.rotateX(-Math.PI/2);
- const m=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({color:0x111111,transparent:true,opacity:0.32,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),max);
- m.frustumCulled=false; const o=new THREE.Object3D(); o.scale.set(0,0,0); o.updateMatrix(); for(let i=0;i<max;i++)m.setMatrixAt(i,o.matrix);
- return {mesh:m,max,i:0,o};
+ const g=new THREE.BufferGeometry(),pos=new Float32Array(max*12),born=new Float32Array(max*4).fill(-99),ix=[];
+ for(let i=0;i<max;i++){const a=i*4;ix.push(a,a+1,a+2,a+1,a+3,a+2);}
+ g.setAttribute("position",new THREE.BufferAttribute(pos,3));g.setAttribute("born",new THREE.BufferAttribute(born,1));g.setIndex(ix);
+ const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,
+  uniforms:{now:{value:0},life:{value:CONFIG.fx.SKID_LIFE},col:{value:new THREE.Color(CONFIG.fx.SKID_COLOR)}},
+  vertexShader:"attribute float born;uniform float now;uniform float life;varying float vA;void main(){vA=clamp(1.0-(now-born)/life,0.0,1.0);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
+  fragmentShader:"uniform vec3 col;varying float vA;void main(){if(vA<=0.0)discard;gl_FragColor=vec4(col,0.85*vA);}"});
+ const m=new THREE.Mesh(g,mat);m.frustumCulled=false;
+ return {mesh:m,max,i:0,g,pos,born,mat,now:0};
 }
-function addSkid(S,x,y,z,h){const o=S.o;o.position.set(x,y+0.08,z);o.rotation.set(0,h,0);o.scale.set(1,1,1);o.updateMatrix();S.mesh.setMatrixAt(S.i,o.matrix);S.i=(S.i+1)%S.max;S.mesh.instanceMatrix.needsUpdate=true;}
+// a,b: [x,y,z] 이전·현재 바퀴 위치
+function addSkid(S,a,b){
+ const dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1,wx=-dz/l*0.17,wz=dx/l*0.17,o=S.i*12;
+ S.pos.set([a[0]-wx,a[1]+0.09,a[2]-wz,a[0]+wx,a[1]+0.09,a[2]+wz,b[0]-wx,b[1]+0.09,b[2]-wz,b[0]+wx,b[1]+0.09,b[2]+wz],o);
+ S.born.fill(S.now,S.i*4,S.i*4+4);S.i=(S.i+1)%S.max;
+ S.g.attributes.position.needsUpdate=true;S.g.attributes.born.needsUpdate=true;
+}
+function stepSkids(S,dt){S.now+=dt;S.mat.uniforms.now.value=S.now;}
+
+/* ---------- 순간부스터 이펙트: 뒤로 뻗는 흰 불꽃 줄기 2개 + 카트 밑 노란 빛 ---------- */
+function makeInstFx(){
+ const G=new THREE.Group(),flame=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+ const streaks=[];
+ for(const s of [-0.28,0.28]){const p=new THREE.Group();p.position.set(s,0.6,-1.5);
+  for(const [r,l] of [[0.2,2.6],[0.1,3.4]]){const c=new THREE.ConeGeometry(r,l,10,1,true);c.rotateX(-Math.PI/2);c.translate(0,0,-l/2);p.add(new THREE.Mesh(c,flame));}
+  G.add(p);streaks.push(p);}
+ const tex=canvasTex(128,128,(g,w,h)=>{const r=g.createRadialGradient(64,64,6,64,64,64);r.addColorStop(0,"rgba(255,240,150,1)");r.addColorStop(0.45,"rgba(255,205,50,.75)");r.addColorStop(1,"rgba(255,170,0,0)");g.fillStyle=r;g.fillRect(0,0,w,h);});
+ const glow=new THREE.Mesh(new THREE.PlaneGeometry(4.2,5.4),new THREE.MeshBasicMaterial({map:tex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+ glow.rotation.x=-Math.PI/2;glow.position.y=0.1;G.add(glow);
+ G.visible=false;G.userData={streaks,glow,flame,a:0};return G;
+}
+function updateInstFx(G,r,m,dt,t){
+ const u=G.userData,on=r.instT>0&&!(r.boostT>0);
+ u.a=on?1:Math.max(0,u.a-dt/0.12); G.visible=u.a>0; if(!G.visible)return;
+ G.position.copy(m.position);G.rotation.copy(m.rotation);
+ u.flame.opacity=0.9*u.a;u.glow.material.opacity=u.a;
+ for(const p of u.streaks)p.scale.set(1,1,u.a*(0.85+Math.sin(t*70+p.position.x*9)*0.15));
+}
 
 /* ---------- 카메라 ---------- */
-const CAM={x:0,y:5,z:-10,yaw:0,fov:72,init:false};
+const CAM={x:0,y:5,z:-10,yaw:0,fov:72,back:0,init:false};
 function updateCamera(r,dt,mode){
  const c=GFX.camera, spd=speedOf(r), course=spd>3?Math.atan2(r.vx,r.vz):r.h;
- // 카메라는 진행 방향과 차체 방향 사이를 따라감
- const target=r.drifting?course+angDiff(r.h,course)*0.35:r.h;
- if(!CAM.init){CAM.yaw=target;}
- CAM.yaw+=angDiff(target,CAM.yaw)*Math.min(1,dt*(r.drifting?3.2:5.5));
- const dist=4.4+Math.min(1.1,spd/40), hgt=2.4+Math.min(0.45,spd/80);
+ // 카메라는 차체가 아니라 진행 방향(속도 벡터)을 따라간다 → 드리프트 때 카트가 비스듬히 보인다
+ const C=CONFIG.camera, boosting=r.boostT>0||r.startBoostT>0;
+ const target=Math.abs(angDiff(course,r.h))<1.7?course:r.h; // 후진할 때는 차체 방향
+ if(!CAM.init){CAM.yaw=target;CAM.back=0;CAM.y=r.y+C.HEIGHT;}
+ CAM.yaw+=angDiff(target,CAM.yaw)*Math.min(1,dt*C.FOLLOW);
+ CAM.back+=((boosting?C.BOOST_BACK:0)-CAM.back)*Math.min(1,dt*5);
+ const dist=C.DIST+Math.min(1.1,spd/40)+CAM.back, hgt=C.HEIGHT+Math.min(0.45,spd/80)+CAM.back*0.2;
  const tx=r.x-Math.sin(CAM.yaw)*dist, tz=r.z-Math.cos(CAM.yaw)*dist, ty=r.y+hgt;
- if(!CAM.init){CAM.x=tx;CAM.y=ty;CAM.z=tz;CAM.init=true;}
- const k=Math.min(1,dt*10); CAM.x+=(tx-CAM.x)*k; CAM.z+=(tz-CAM.z)*k; CAM.y+=(ty-CAM.y)*Math.min(1,dt*5);
+ // 좌우·앞뒤는 카트에 고정해 카트가 늘 화면 하단 중앙에 온다. 높이만 부드럽게
+ CAM.init=true; CAM.x=tx; CAM.z=tz; CAM.y+=(ty-CAM.y)*Math.min(1,dt*8);
  // 지형 아래로 내려가지 않게
  if(GFX.world&&GFX.world.terrainH){const gh=GFX.world.terrainH(CAM.x,CAM.z)+1.2;if(CAM.y<gh)CAM.y=gh;}
  c.position.set(CAM.x,CAM.y,CAM.z);
  c.lookAt(r.x+Math.sin(CAM.yaw)*9,r.y+1.2,r.z+Math.cos(CAM.yaw)*9);
- const boosting=r.boostT>0||r.startBoostT>0;
- const fovT=72+Math.min(8,spd/6)+(boosting?9:r.instT>0?4:0);
+ const fovT=72+Math.min(8,spd/6)+(boosting?9:0);
  CAM.fov+=(fovT-CAM.fov)*Math.min(1,dt*4); c.fov=CAM.fov; c.updateProjectionMatrix();
  // 그림자 카메라를 플레이어 주변으로
  GFX.sun.position.set(r.x+60,r.y+110,r.z+40); GFX.sun.target.position.set(r.x,r.y,r.z);
@@ -1316,7 +1429,7 @@ try{const kc=+localStorage.getItem("kartColor");if(localStorage.getItem("kartCol
 function loadSel(){try{return JSON.parse(localStorage.getItem(SAVE_KEY)||"{}");}catch(e){return {};}}
 function saveSel(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(SEL));localStorage.setItem("kartColor",SEL.color);}catch(e){}}
 
-let STATE="menu", RACE=null, MESHES=[], TAGS=[], SMOKE=null, FIRE=null, SKIDS=null, accT=0, lastT=0, finishShown=false, resultTimer=-1, lastLap=0;
+let STATE="menu", RACE=null, MESHES=[], TAGS=[], INSTFX=[], SMOKE=null, FIRE=null, SKIDS=null, accT=0, lastT=0, finishShown=false, resultTimer=-1, lastLap=0;
 const KEYS={up:0,down:0,left:0,right:0,drift:0,boost:0};
 const HELD=new Set();
 function clearKeys(){HELD.clear();for(const k in KEYS)KEYS[k]=0;}
@@ -1498,10 +1611,11 @@ function startRace(){
  TAGS=RACE.rs.map(r=>{if(!r.isBot)return null;const s=nameTag(r.name,charColor(r.char,r.color));GFX.scene.add(s);return s;});
  // TAGS and MESHES keep the same index as RACE.rs.
  if(SMOKE)GFX.scene.remove(SMOKE.pts); if(FIRE)GFX.scene.remove(FIRE.pts); if(SKIDS)GFX.scene.remove(SKIDS.mesh);
- SMOKE=makeParticles(900,false); FIRE=makeParticles(700,true); SKIDS=makeSkids(1600);
+ SMOKE=makeParticles(900,false); FIRE=makeParticles(700,true); SKIDS=makeSkids(2400);
+ INSTFX=RACE.rs.map(()=>{const g=makeInstFx();GFX.scene.add(g);return g;});
  GFX.scene.add(SMOKE.pts); GFX.scene.add(FIRE.pts); GFX.scene.add(SKIDS.mesh);
  CAM.init=false; finishShown=false; resultTimer=-1; lastLap=0; RACE.cdShown=99;
- for(const r of RACE.rs){r.lastSkid=[r.x,r.z];r.wallSeen=0;}
+ for(const r of RACE.rs){r.lastSkid=null;r.wallSeen=0;}
  prepMinimap();
  hide("menu");hide("result");hide("pause");show("hud");hide("hRetire");hide("hWarn");
  $("hPop").innerHTML="";
@@ -1554,7 +1668,7 @@ let hudTick=0;
 function updateHUD(dt){
  const R=RACE,p=R.rs[0],T=R.T;
  hudTick+=dt;
- $("hSpeed").textContent=Math.round(speedOf(p)*PHYS.SPEEDK);
+ $("hSpeed").textContent=Math.round(speedOf(p)*KMH);
  $("s0").classList.toggle("full",p.boosts>=1);$("s1").classList.toggle("full",p.boosts>=2);
  $("hGauge").firstChild.style.width=(p.boosts>=2?100:p.gauge*100)+"%";$("hGauge").classList.toggle("maxed",p.boosts>=2);
  $("hInst").classList.toggle("on",p.instWin>0&&p.instCharges>0);
@@ -1588,7 +1702,7 @@ function updateHUD(dt){
  // 결승
  if(p.finished&&!finishShown){finishShown=true;bigMsg("FINISH!","#5fff9b",2.2);p.diff=3;p.autoPilot=true;beep(660,0.15);setTimeout(()=>beep(990,0.3),160);}
  if(!p.finished&&p.retired&&!finishShown){finishShown=true;bigMsg("리타이어","#ff6b7b",2.2);}
- $("speedlines").style.opacity=(p.boostT>0||p.startBoostT>0)?0.85:p.instT>0?0.35:0;
+ $("speedlines").style.opacity=(p.boostT>0||p.startBoostT>0)?0.9:0;
 }
 let bigT=0;
 function bigMsg(t,col,dur=1.4){const C=$("hCenter");C.textContent=t;C.style.color=col;C.className="center-msg small";bigT=dur;}
@@ -1614,7 +1728,7 @@ function showResult(){
 }
 
 /* ---------- 이펙트 ---------- */
-const C_SMOKE=new THREE.Color(0xeeeeee),C_SPARK=new THREE.Color(0xffc23a),C_BLUE=new THREE.Color(0x6fd2ff),C_ORANGE=new THREE.Color(0xff9a3a),C_WHITE=new THREE.Color(0xffffff);
+const C_SMOKE=new THREE.Color(0xeeeeee),C_SPARK=new THREE.Color(0xffc23a),C_BLUE=new THREE.Color(0x6fd2ff);
 function effects(r,m,dt){
  const cam=GFX.camera.position, d2=(r.x-cam.x)**2+(r.z-cam.z)**2; if(d2>140*140)return;
  const fx=Math.sin(r.h),fz=Math.cos(r.h),rx=-fz,rz=fx,spd=speedOf(r);
@@ -1624,13 +1738,16 @@ function effects(r,m,dt){
    if(Math.random()<0.7)emit(SMOKE,x,y+0.2,z,(Math.random()-0.5)*2-fx*2,1+Math.random(),(Math.random()-0.5)*2-fz*2,0.9,0.9,2.6,C_SMOKE,0.38);
    if(r.slipA>0.35&&Math.random()<0.35)emit(FIRE,x,y+0.1,z,(Math.random()-0.5)*5-fx*4,2+Math.random()*3,(Math.random()-0.5)*5-fz*4,0.25,0.22,0,r.boosts>=2?C_BLUE:C_SPARK,1);
   }
-  const dx=r.x-r.lastSkid[0],dz=r.z-r.lastSkid[1];
-  if(dx*dx+dz*dz>0.2){for(const s of [-1,1]){const [x,y,z]=rear(s);addSkid(SKIDS,x,r.y,z,r.h);}r.lastSkid=[r.x,r.z];}
- } else r.lastSkid=[r.x,r.z];
+  // 뒷바퀴 두 줄: 직전 위치에서 지금 위치까지 띠를 잇는다
+  const now=[-1,1].map(s=>{const [x,,z]=rear(s);return [x,r.y,z];}),last=r.lastSkid;
+  if(!last)r.lastSkid=now;
+  else{const d=Math.hypot(now[0][0]-last[0][0],now[0][2]-last[0][2]);
+   if(d>8)r.lastSkid=now; else if(d>0.4){addSkid(SKIDS,last[0],now[0]);addSkid(SKIDS,last[1],now[1]);r.lastSkid=now;}}
+ } else r.lastSkid=null;
  const boosting=r.boostT>0||r.startBoostT>0;
- if(boosting||r.instT>0){
+ if(boosting){
   for(const s of [-0.28,0.28]){const x=r.x-fx*1.6+rx*s,z=r.z-fz*1.6+rz*s;
-   emit(FIRE,x,r.y+0.62,z,-fx*6+(Math.random()-0.5),0.6,-fz*6+(Math.random()-0.5),0.22,boosting?0.9:0.6,1.8,boosting?C_BLUE:C_ORANGE,0.9);}
+   emit(FIRE,x,r.y+0.62,z,-fx*6+(Math.random()-0.5),0.6,-fz*6+(Math.random()-0.5),0.22,0.9,1.8,C_BLUE,0.9);}
  }
  if(r.wallSeen!==r.stats.walls){r.wallSeen=r.stats.walls;
   for(let i=0;i<14;i++)emit(FIRE,r.x+fx*1.2,r.y+0.5,r.z+fz*1.2,(Math.random()-0.5)*9,Math.random()*5,(Math.random()-0.5)*9,0.35,0.25,0,C_SPARK,1);
@@ -1664,7 +1781,8 @@ function frame(now){
  }
  // 그리기
  const t=now/1000;
- RACE.rs.forEach((r,i)=>{updateKartMesh(MESHES[i],r,STATE==="race"&&!RACE.over?dt:0,t); if(STATE==="race")effects(r,MESHES[i],dt);});
+ RACE.rs.forEach((r,i)=>{updateKartMesh(MESHES[i],r,STATE==="race"&&!RACE.over?dt:0,t); if(STATE==="race")effects(r,MESHES[i],dt);updateInstFx(INSTFX[i],r,MESHES[i],STATE==="race"?dt:0,t);});
+ stepSkids(SKIDS,STATE==="race"?dt:0);
  RACE.rs.forEach((r,i)=>{const s=TAGS[i];if(!s)return;s.position.set(r.x,r.y+2.7,r.z);const d=Math.hypot(r.x-GFX.camera.position.x,r.z-GFX.camera.position.z);s.material.opacity=d<9?0:d<70?1:Math.max(0,1-(d-70)/30);});
  for(const r of RACE.rs)for(const k in r.fx)r.fx[k]=0;
  stepParticles(SMOKE,STATE==="race"?dt:0); stepParticles(FIRE,STATE==="race"?dt:0);
