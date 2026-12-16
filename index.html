@@ -1383,13 +1383,13 @@ function buildMenu(){
  $("enterBtn").onclick=enterRoom; $("backMain").onclick=backToMain; $("mainHelp").onclick=openHelp;
  $("helpBtn").onclick=openHelp; $("helpClose").onclick=closeHelp; $("pHelp").onclick=openHelp;
  $("pResume").onclick=resumeGame; $("pRestart").onclick=()=>{hide("pause");startRace();}; $("pMenu").onclick=toMenu;
- $("rAgain").onclick=()=>{hide("result");startRace();}; $("rMenu").onclick=toMenu;
+ $("rAgain").onclick=()=>{hide("result");if(SEL.char<0)pickRandChar();startRace();}; $("rMenu").onclick=toMenu;
  refreshMenu();
 }
 function renderSlots(){
  const team=SEL.mode===1,opt=(arr,v)=>`<option value="-1"${v<0?" selected":""}>랜덤</option>`+arr.map((x,i)=>`<option value="${i}"${v===i?" selected":""}>${x.name}</option>`).join("");
  const colBtn=(c,a,i)=>`<button class="col" data-a="${a}" data-i="${i}" style="background:${PALETTE[c].c}">${PALETTE[c].n} ⇄</button>`;
- const me=`<div class="pslot full me"><span class="pn">P1</span><span class="tg">1P</span>${SEL.char<0?'<span class="face rand" style="width:54px;height:54px;background:'+PALETTE[SEL.color].c+'">?</span>':faceHTML(SEL.char,SEL.color)}<span class="nm">${SEL.char<0?"랜덤":CHARS[SEL.char].name}</span><span class="sub">나 · ${KARTS[SEL.kart].name}</span>${colBtn(SEL.color,"mycol",-1)}</div>`;
+ const me=`<div class="pslot full me"><span class="pn">P1</span><span class="tg">1P</span>${faceHTML(SEL.char<0?PV.randChar:SEL.char,SEL.color)}<span class="nm">${SEL.char<0?"랜덤 · "+CHARS[PV.randChar].name:CHARS[SEL.char].name}</span><span class="sub">나 · ${KARTS[SEL.kart].name}</span>${colBtn(SEL.color,"mycol",-1)}</div>`;
  const others=SEL.slots.map((b,i)=>{const pn=`<span class="pn">P${i+2}</span>`;
   if(!b)return `<div class="pslot">${pn}<button class="add" data-a="add" data-i="${i}">＋ 봇 추가</button><span>빈 자리</span></div>`;
   const col=team?(PALETTE[b.t]?b.t:otherColors()[0]):null;
@@ -1417,7 +1417,7 @@ function refreshMenu(){
  $("kartStats").innerHTML=kartGrades(k).map(([n,v])=>`<span>${n}</span><div class="bar"><i style="width:${v*10}%"></i></div>`).join("");
  $("kartDesc").textContent=KART_DESC[SEL.kart];
  renderSlots();
- setPreview(SEL.kart,SEL.char,SEL.color);
+ setPreview(SEL.kart,SEL.char<0?PV.randChar:SEL.char,SEL.color);
  saveSel();
 }
 const KART_DESC=["모든 능력이 고르게 좋아요. 처음이라면 이 카트로.","직선 최고속도가 가장 빨라요. 대신 가속이 느리고 게이지가 늦게 차요.","드리프트 게이지가 가장 빨리 차요. 부스터를 자주 쓰는 스타일.","부스터가 가장 오래, 가장 세게 나가요.","코너에서 속도를 잘 지키고 가속이 좋아요. 기술 코스에 강해요.","순간 부스터가 가장 강해요. 순부·커팅을 잘 쓰면 빨라요."];
@@ -1443,7 +1443,12 @@ function show(id){$(id).classList.remove("hide");}
 function hide(id){$(id).classList.add("hide");}
 
 /* ---------- 메뉴 미리보기 (회전하는 카트) ---------- */
-const PV={scene:null,cam:null,kart:null,key:"",randChar:0,t:0};
+const PV={scene:null,cam:null,kart:null,key:"",randChar:-1,t:0};
+// 랜덤 캐릭터 뽑기: 직전에 나온 캐릭터는 제외
+function pickRandChar(){
+ const pool=CHARS.map((c,i)=>i).filter(i=>i!==PV.randChar);
+ return PV.randChar=pool[Math.floor(Math.random()*pool.length)];
+}
 function initPreview(){
  const s=new THREE.Scene(); PV.scene=s;
  s.background=null;
@@ -1481,17 +1486,15 @@ function startRace(){
  if(STATE==="race")return;
  clearKeys();
  initAudio(); if(SND.ctx&&SND.ctx.state==="suspended")SND.ctx.resume();
- const charIdx=SEL.char<0?Math.floor(Math.random()*CHARS.length):SEL.char;
+ const charIdx=SEL.char<0?PV.randChar:SEL.char; // 랜덤이면 대기실 미리보기에 보인 캐릭터 그대로
  if(teamCheck())return;
  const bs=botsOf(),cfg={bots:bs,teams:SEL.mode===1?[SEL.color,...bs.map(b=>b.t)]:null};
  RACE=makeRace(SEL.track,SEL.laps,{kart:SEL.kart,char:charIdx,color:SEL.color},bs.length,2,SEL.mode,cfg);
- RACE.randReveal=SEL.char<0;
  RACE.countdown=4.2; // READY 0.9초 + 3·2·1
  buildWorld(RACE.T);
  // 카트 메쉬
  clearRaceGraphics();
  MESHES=RACE.rs.map(r=>{const m=makeKartMesh(r.kart,r.char,r.color);GFX.scene.add(m);return m;});
- if(RACE.randReveal){const r0=RACE.rs[0],sil=makeKartMesh(r0.kart,-1,r0.color);RACE.realMesh=MESHES[0];GFX.scene.remove(MESHES[0]);MESHES[0]=sil;GFX.scene.add(sil);}
  TAGS=RACE.rs.map(r=>{if(!r.isBot)return null;const s=nameTag(r.name,charColor(r.char,r.color));GFX.scene.add(s);return s;});
  // TAGS and MESHES keep the same index as RACE.rs.
  if(SMOKE)GFX.scene.remove(SMOKE.pts); if(FIRE)GFX.scene.remove(FIRE.pts); if(SKIDS)GFX.scene.remove(SKIDS.mesh);
@@ -1509,7 +1512,7 @@ function toMenu(){
  clearKeys();clearRaceGraphics();clearWorld();RACE=null;
  STATE="menu"; hide("hud");hide("pause");hide("result");show("menu");setEngine(0,false);
  $("speedlines").style.opacity=0;
- PV.randChar=Math.floor(Math.random()*CHARS.length); PV.key=""; refreshMenu();
+ pickRandChar(); PV.key=""; refreshMenu();
 }
 function pauseGame(){if(STATE!=="race")return;clearKeys();STATE="paused";show("pause");setEngine(0,false);}
 function resumeGame(){if(STATE!=="paused")return;hide("pause");hide("helpBox");STATE="race";lastT=performance.now();}
@@ -1567,8 +1570,7 @@ function updateHUD(dt){
  // 카운트다운
  const C=$("hCenter");
  if(!R.started){const c=R.countdown;let txt=c>3?"READY":String(Math.ceil(c));
-  if(txt!==R.cdShown){R.cdShown=txt;C.textContent=txt;C.className="center-msg";C.style.color=txt==="READY"?"#fff":"#ffd23f";if(txt!=="READY")beep(520,0.15);
-   if(txt==="3"&&R.realMesh){disposeObjects([MESHES[0]]);MESHES[0]=R.realMesh;GFX.scene.add(R.realMesh);R.realMesh=null;popMsg("랜덤 → "+CHARS[p.char].name+"!","orange");}}
+  if(txt!==R.cdShown){R.cdShown=txt;C.textContent=txt;C.className="center-msg";C.style.color=txt==="READY"?"#fff":"#ffd23f";if(txt!=="READY")beep(520,0.15);}
  } else if(R.goFlash>0){ if(R.cdShown!=="GO"){R.cdShown="GO";C.textContent="GO!";C.style.color="#5fff9b";beep(1040,0.35);} R.goFlash-=dt; if(R.goFlash<=0)C.className="center-msg hide"; }
  // 역주행
  $("hWarn").classList.toggle("hide",!(p.wrong>70&&!p.finished));
@@ -1674,7 +1676,7 @@ function frame(now){
 /* ---------- 시작 ---------- */
 function boot(){
  if(!window.THREE){$("loading").textContent="3D 엔진을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.";return;}
- initGfx($("gl")); initPreview(); loadCharModels(()=>{PV.key="";refreshMenu();}); PV.randChar=Math.floor(Math.random()*CHARS.length);
+ initGfx($("gl")); initPreview(); loadCharModels(()=>{PV.key="";refreshMenu();}); pickRandChar();
  buildMenu(); hide("loading");
  requestAnimationFrame(frame);
 }
