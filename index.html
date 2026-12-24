@@ -218,6 +218,14 @@ kbd{display:inline-block;min-width:34px;padding:4px 9px;border-radius:8px;backgr
 .itemlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-top:6px}.itemlist div{display:flex;gap:8px;align-items:center;background:#f3f7ff;border-radius:10px;padding:7px 9px;font-size:14px}.itemlist svg{width:40px;height:40px;flex:none}.itemlist b{display:block}
 #hud.itm .h-boost{visibility:hidden}#hud.itm .islot svg{filter:none}#hud.itm .islot.on{background:rgba(255,140,30,.72)}#hud.itm .islot.roll svg{animation:shake .12s linear infinite;opacity:.8}@keyframes shake{50%{transform:translateY(-8%)}}#hud.itm .islot.on svg{opacity:1}
 #hAim{position:absolute;left:0;top:0}#hAim i{position:absolute;width:calc(var(--u)*7);height:calc(var(--u)*7);margin:calc(var(--u)*-3.5);border:calc(var(--u)*.6) dashed #ff4b3e;border-radius:50%;animation:spin 1.6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+#hAim.lock i{border:calc(var(--u)*.8) solid #ff2638;animation:none;box-shadow:0 0 calc(var(--u)*2) #ff2638;transform:rotate(45deg);border-radius:18%}#hAim b{position:absolute;left:0;top:calc(var(--u)*-8);transform:translateX(-50%);font-weight:400;font-size:calc(var(--u)*3);white-space:nowrap;color:#fff}#hAim.lock b{color:#ffd0d0}#hAim b{padding:0 .5em;border-radius:1em;background:rgba(10,20,45,.72)}#hAim.lock b{background:rgba(205,38,56,.9)}#hAim.drop i{width:0;height:0;margin:0;border:calc(var(--u)*2.2) solid transparent;border-top:calc(var(--u)*3) solid #38c8ff;border-radius:0;animation:none;transform:translate(-50%,-40%)}
+#hScope{position:absolute;left:0;top:0}#hScope i{position:absolute;width:calc(var(--u)*30);height:calc(var(--u)*30);margin:calc(var(--u)*-15);border-radius:50%;border:calc(var(--u)*.45) solid rgba(255,255,255,.85);box-shadow:0 0 0 calc(var(--u)*.25) rgba(0,0,0,.35);background:linear-gradient(#fff,#fff) center/calc(var(--u)*.3) calc(var(--u)*4) no-repeat,linear-gradient(#fff,#fff) center/calc(var(--u)*4) calc(var(--u)*.3) no-repeat}#hScope.lock i{border-color:#ff4b57}
+#hTip{position:absolute;left:50%;bottom:calc(var(--u)*24);transform:translateX(-50%);font-size:calc(var(--u)*2.8);white-space:nowrap;background:rgba(10,20,45,.6);padding:.2em .8em;border-radius:1em}
+#hFeed{position:absolute;left:50%;top:calc(var(--u)*2);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.7)}
+#hFeed div{display:flex;align-items:center;gap:calc(var(--u)*.8);background:rgba(10,20,45,.72);border-radius:calc(var(--u)*3);padding:calc(var(--u)*.3) calc(var(--u)*1.6) calc(var(--u)*.3) calc(var(--u)*.6);font-size:calc(var(--u)*2.5);white-space:nowrap;animation:feedin .2s ease-out;transition:opacity .4s}#hFeed div.out{opacity:0}#hFeed div.by{background:rgba(24,140,70,.88)}#hFeed div.me{background:rgba(205,38,56,.88)}@keyframes feedin{from{transform:translateY(-60%);opacity:0}}
+#hFeed .face-svg{width:calc(var(--u)*4.4);height:calc(var(--u)*4.4);background:rgba(255,255,255,.9);border-radius:50%;overflow:hidden}#hFeed div>svg{width:calc(var(--u)*4);height:calc(var(--u)*4)}
+#hMarks>div{position:absolute;left:0;top:0;display:flex;visibility:hidden}#hMarks span{transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;font-size:calc(var(--u)*2.4);white-space:nowrap;color:#ffe04f}#hMarks svg{width:calc(var(--u)*6);height:calc(var(--u)*6);background:rgba(10,20,45,.72);border:calc(var(--u)*.4) solid #ffe04f;border-radius:50%;padding:calc(var(--u)*.6);animation:markpop .5s ease-in-out infinite alternate}@keyframes markpop{to{transform:translateY(-10%)}}
+.rrow svg{width:1.5em;height:1.5em;margin-left:auto;flex:none}.rrow.hurt{background:rgba(205,38,56,.8)!important}
 #hFx{position:absolute;inset:0;opacity:0;transition:opacity .25s}#hFx.trap{opacity:1;background:radial-gradient(ellipse at center,rgba(120,215,255,0) 35%,rgba(70,170,255,.55) 100%)}#hFx.slow{opacity:1;background:linear-gradient(rgba(40,40,70,.6),rgba(40,40,70,0) 60%)}#hFx.shield{opacity:1;background:radial-gradient(ellipse at center,rgba(255,220,90,0) 60%,rgba(255,220,90,.35) 100%)}
 .pslot .x{width:20px;height:20px;border-radius:5px;background:#ffe3e6;color:#c9303d;font-size:12px;flex:none}
 .pslot .add{position:absolute;inset:0;color:#fff;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.pslot .add b{font-size:34px;line-height:1;font-weight:400}.pslot .add:hover{background:rgba(255,255,255,.16)}
@@ -271,7 +279,7 @@ kbd{display:inline-block;min-width:34px;padding:4px 9px;border-radius:8px;backgr
    <p class="modeinfo" id="modeInfo"></p>
   </div>
  </div>
- <div class="rbar"><button class="rbtn" id="backMain">나가기</button><button class="rbtn" id="helpBtn">조작법 · 주행 기술</button><button class="go" id="goBtn">게임 시작</button></div>
+ <div class="rbar"><button class="rbtn" id="backMain">나가기</button><button class="rbtn" id="qualBtn"></button><button class="rbtn" id="helpBtn">조작법 · 주행 기술</button><button class="go" id="goBtn">게임 시작</button></div>
 </div>
 
 <!-- 봇 고르기: 대기실 오른쪽에 열리고, 왼쪽 카드가 바로 바뀐다 -->
@@ -330,7 +338,11 @@ kbd{display:inline-block;min-width:34px;padding:4px 9px;border-radius:8px;backgr
  <div class="warn hide" id="hWarn">역주행!</div>
  <div class="retire hide" id="hRetire"></div>
  <div id="hHead" class="hide"><span></span></div>
- <div id="hAim" class="hide"><i></i></div>
+ <div id="hMarks"></div>
+ <div id="hScope" class="hide"><i></i></div>
+ <div id="hAim" class="hide"><i></i><b></b></div>
+ <div id="hTip" class="hide"></div>
+ <div id="hFeed" aria-live="polite"></div>
  <div id="hAttack" class="hide"><i></i><i></i><i></i></div>
 </div>
 
@@ -405,7 +417,7 @@ const CONFIG={
   RELEASE:36,            // 남은 회전이 이 각도(°) 아래면 키를 놓음
  },
  boost:{                 // 게이지 부스터 (순부와 별개)
-  TOP:[297,306,292,313,298,303, 295,299,298,304,311,288], // 부스터 최고속
+  TOP:[295,308,292,313,288,304, 300,299,298,303,312,292], // 부스터 최고속
   TIME:[3.0,2.9,2.8,2.9,2.9,2.8, 2.8,2.9,2.9,3.0,2.0,4.7], // 지속 시간
   ACCEL:2.6,             // 부스터 중 가속 배율
   DRIFT_LOSS:0.5,        // 부스터 중 드리프트할 때 감속 비율
@@ -579,6 +591,7 @@ const DIFFS = [
 ];
 
 /* ---------- 트랙 샘플링 (Catmull-Rom, 등간격) ---------- */
+const ROAD_WIDE=1.38; // 모든 길·지름길의 폭 배율. 키우면 맵 전체가 넓어진다
 function buildTrack(def){
  const P=def.pts, n=P.length, raw=[];
  const STEP=1.5;
@@ -601,9 +614,10 @@ function buildTrack(def){
   const a=raw[j],b=raw[(j+1)%raw.length],f=(d-cum[j])/Math.max(1e-6,cum[j+1]-cum[j]);
   x[i]=a[0]+(b[0]-a[0])*f; z[i]=a[1]+(b[1]-a[1])*f; y[i]=a[2]+(b[2]-a[2])*f; w[i]=a[3]+(b[3]-a[3])*f;
  }
+ for(let i=0;i<N;i++)w[i]*=ROAD_WIDE;
  const sm=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);};
  for(let i=0;i<N;i++){const d=i*L/N;
-  for(const q of def.widths||[])w[i]+=(q.w-w[i])*sm(Math.min((d-q.d0)/18+(q.d0===0?1:0),(q.d1-d)/18));
+  for(const q of def.widths||[])w[i]+=(q.w*ROAD_WIDE-w[i])*sm(Math.min((d-q.d0)/18+(q.d0===0?1:0),(q.d1-d)/18));
   for(const q of def.hills||[])y[i]+=q.h*sm(Math.min(d-q.d0,q.d1-d)/Math.min(100,(q.d1-q.d0)/2));}
  for(let i=0;i<N;i++){const a=(i-1+N)%N,b=(i+1)%N;let dx=x[b]-x[a],dz=z[b]-z[a];const l=Math.hypot(dx,dz)||1;tx[i]=dx/l;tz[i]=dz/l;}
  // 곡률(부호 있음, rad/m) — 살짝 평활
@@ -628,7 +642,7 @@ function buildTrack(def){
   return {i0,i1,n,h:rp.h,slope:rp.h/(n*T.step),sharp:!!rp.sharp};});
  T.pads=(def.pads||[]).map((pd,k)=>{const i0=Math.round(pd.d/T.step)%N,n=Math.max(1,Math.round(pd.len/T.step));
   for(let s=0;s<=n;s++)T.padOf[(i0+s)%N]=k+1;
-  return {i0,n,lat:pd.lat||0,hw:(pd.w||5)/2};});
+  return {i0,n,lat:(pd.lat||0)*ROAD_WIDE,hw:(pd.w||5)/2*1.25};});
  T.cuts=(def.cuts||[]).map(c=>buildCut(T,c));
  T.isleOf=new Uint8Array(N); // 분리대가 있는 곳(번호+1). 봇이 미리 비켜서도록 45m 앞부터 적어 둔다
  T.isles=(def.isles||[]).map((q,k)=>{const i0=Math.round(q.d/T.step),i1=i0+Math.round(q.len/T.step);for(let i=i0-Math.round(45/T.step);i<=i1+2;i++)T.isleOf[(i+N)%N]=k+1;return {i0,i1,lat:q.lat,hw:q.hw};});
@@ -638,6 +652,7 @@ function buildTrack(def){
 /* 지름길: 큰길에서 갈라졌다가 다시 합쳐지는 좁은 길. 큰길과 같은 모양의 배열을 가지므로 localCoord·groundY 등을 그대로 쓴다.
    map[b] = 지름길 샘플 b에 해당하는 큰길 샘플 번호(순위·바퀴 계산은 늘 큰길 번호로 한다) */
 function buildCut(T,c){
+ c=Object.assign({},c,{w:c.w*ROAD_WIDE});
  const i0=Math.round(c.d0/T.step),i1=Math.round(c.d1/T.step),P=(i,l)=>[T.x[i]-T.tz[i]*l*T.w[i],T.z[i]+T.tx[i]*l*T.w[i]];
  const a=P(i0,c.la),b=P(i1,c.lb),m=Math.hypot(a[0]-b[0],a[1]-b[1])*c.k,raw=[],cum=[0];
  for(let s=0;s<=600;s++){const t=s/600,t2=t*t,t3=t2*t,h0=2*t3-3*t2+1,h1=t3-2*t2+t,h2=3*t2-2*t3,h3=t3-t2;
@@ -1129,14 +1144,14 @@ function collideRacers(rs){
 
 /* ---------- 아이템전 규칙 ---------- */
 // 상자를 지나가면 순위에 따라 다른 아이템이 나온다(최대 2개). 드리프트 게이지 부스터는 없고, 순간 부스터는 그대로 쓸 수 있다
-const ITEM_CFG={ROLL:0.7,BOX_BACK:2.5,BOX_GAP:110,BOOST:0.75,SPIN:1.25,TRAP:2.4,SAFE:1.6,SHIELD:3.2,MAGNET:2.8,MAG_POW:1.26,MAG_RANGE:120,CLOUD:3,CLOUD_SLOW:0.74,ROCKET_V:72,ROCKET_RANGE:170,JELLY_LIFE:40};
+const ITEM_CFG={ROLL:0.7,BOX_BACK:2.5,BOX_GAP:110,BOOST:0.75,SPIN:1.25,TRAP:2.4,SAFE:1.6,SHIELD:3.2,MAGNET:2.8,MAG_POW:1.26,MAG_RANGE:120,LOCK:0.5,CONE:0.17,AIM_RANGE:130,THROW:[18,80],THROW_T:1.5,CLOUD:3,CLOUD_SLOW:0.74,ROCKET_V:72,JELLY_LIFE:40};
 const ITEMS={
  boost:{n:"부스터",d:"잠깐 아주 빨라져요."},
- rocket:{n:"추적 로켓",d:"바로 앞 순위를 쫓아가 빙글 돌게 해요."},
- bubble:{n:"물방울 폭탄",d:"앞쪽 길에 물웅덩이를 터뜨려요. 닿으면 물방울에 갇혀요."},
+ rocket:{n:"추적 로켓",d:"Ctrl을 누르고 있으면 조준, 상대에게 고정되면 놓아서 발사!",aim:1},
+ bubble:{n:"물방울 폭탄",d:"Ctrl을 누르고 있으면 떨어질 자리가 움직여요. 놓으면 던져요.",aim:1},
  jelly:{n:"미끌 젤리",d:"뒤에 떨어뜨려요. 밟으면 미끄러져요."},
  shield:{n:"방패",d:"3초쯤 모든 공격을 막아요."},
- magnet:{n:"자석",d:"앞사람에게 끌려가며 빨라져요. 상대는 조금 느려져요."},
+ magnet:{n:"자석",d:"Ctrl로 조준해 고정한 상대에게 끌려가며 빨라져요.",aim:1},
  cloud:{n:"먹구름",d:"나보다 앞선 모두를 3초 동안 느리게 해요."},
 };
 const ITEM_KEYS=Object.keys(ITEMS);
@@ -1154,8 +1169,8 @@ function boxRows(T){
   rows.push(i);last=i;}
  return T.boxRows=rows;
 }
-function makeBoxes(T){const out=[];for(const i of boxRows(T)){const n=T.w[i]>=17?5:4,h=T.w[i]/2-2.4;for(let k=0;k<n;k++){const lat=-h+2*h*k/(n-1);out.push({i,lat,x:T.x[i]-T.tz[i]*lat,y:T.y[i],z:T.z[i]+T.tx[i]*lat,cd:0});}}return out;}
-const newIt=()=>({slots:[],rollT:0,spinT:0,trapT:0,shieldT:0,magT:0,magTo:null,dragT:0,slowT:0,safeT:0,useT:0,hold:0,mash:0});
+function makeBoxes(T){const out=[];for(const i of boxRows(T)){const n=Math.max(4,Math.min(7,Math.round(T.w[i]/4))),h=T.w[i]/2-2.8;for(let k=0;k<n;k++){const lat=-h+2*h*k/(n-1);out.push({i,lat,x:T.x[i]-T.tz[i]*lat,y:T.y[i],z:T.z[i]+T.tx[i]*lat,cd:0});}}return out;}
+const newIt=()=>({slots:[],rollT:0,spinT:0,trapT:0,shieldT:0,magT:0,magTo:null,dragT:0,slowT:0,safeT:0,useT:0,hold:0,mash:0,aim:0,aimT:0,lockTo:null,lockT:0});
 const stunned=r=>!!r.it&&(r.it.spinT>0||r.it.trapT>0);
 const itemOut=r=>r.finished||r.retired;
 const ally=(a,b)=>a===b||(a.team>=0&&a.team===b.team);
@@ -1164,26 +1179,53 @@ function emitEv(R,k,r,by,item){if(R.ev.length<80)R.ev.push({k,r,by,item});}
 function itemHit(R,r,kind,by,item){
  const q=r.it;if(itemOut(r)||q.safeT>0||stunned(r))return false;
  if(q.shieldT>0){q.safeT=0.5;emitEv(R,"block",r,by,item);return false;}
- if(r.drifting)endDrift(r,false);
+ q.why=item;if(r.drifting)endDrift(r,false);
  r.instWin=r.instCharges=r.instT=r.instV=r.instRec=0;r.boostT=r.startBoostT=r.padT=0;q.magT=0;r.airDrift=0;
  if(kind==="trap")q.trapT=ITEM_CFG.TRAP;else q.spinT=ITEM_CFG.SPIN;
  q.safeT=(kind==="trap"?ITEM_CFG.TRAP:ITEM_CFG.SPIN)+ITEM_CFG.SAFE;r.stats.hits=(r.stats.hits||0)+1;emitEv(R,"hit",r,by,item);return true;
 }
 // 나보다 앞에 있는 가장 가까운 상대(같은 팀·완주자 제외)
 function rivalAhead(R,r,range){let best=null,bd=range;for(const o of R.rs){if(ally(o,r)||itemOut(o))continue;const d=(o.prog-r.prog)*R.T.L;if(d>1&&d<bd){bd=d;best=o;}}return best;}
-function useItem(R,r){
+// 조준 방향: 카메라처럼 달리는 방향을 본다
+const aimDir=r=>speedOf(r)>3&&Math.abs(angDiff(Math.atan2(r.vx,r.vz),r.h))<1.7?Math.atan2(r.vx,r.vz):r.h;
+// 조준 원 안에 있는 상대 한 명. 보던 상대가 아직 원 안에 있으면 그대로 유지한다
+function aimPick(R,r,range,keep){
+ const T=R.T,dir=aimDir(r);let best=null,bs=1e9;
+ for(const o of R.rs){if(ally(o,r)||itemOut(o))continue;const dx=o.x-r.x,dz=o.z-r.z,d=Math.hypot(dx,dz);if(d<3||d>range||((o.idx-r.idx+T.N)%T.N)*T.step>range*1.4)continue; // 옆을 지나는 다른 길의 상대는 빼고
+  const a=Math.abs(angDiff(Math.atan2(dx,dz),dir)),lim=Math.max(ITEM_CFG.CONE,Math.atan(2.6/d))*(o===keep?1.35:1);if(a>lim)continue;const v=a+d*0.0006-(o===keep?0.1:0);if(v<bs){bs=v;best=o;}}
+ return best;
+}
+function stepAim(R,r,dt){const q=r.it,C=ITEM_CFG,to=aimPick(R,r,q.slots[0]==="magnet"?C.MAG_RANGE:C.AIM_RANGE,q.lockTo);if(to!==q.lockTo){q.lockTo=to;q.lockT=0;}else if(to)q.lockT+=dt;}
+const lockedOn=q=>q.lockTo&&q.lockT>=ITEM_CFG.LOCK?q.lockTo:null;
+// 물방울이 떨어질 거리: 누르고 있는 동안 가까운 곳과 먼 곳 사이를 오간다
+function throwDist(t){const [a,b]=ITEM_CFG.THROW,u=(t/ITEM_CFG.THROW_T)%2;return a+(b-a)*(u<1?u:2-u);}
+function throwSpot(R,r,dist){ // 달리는 방향으로 dist 앞, 길 밖이면 길 안으로 당긴다
+ const T=R.T,a=aimDir(r),x=r.x+Math.sin(a)*dist,z=r.z+Math.cos(a)*dist,i=nearest(T,x,z,(r.idx+Math.round(dist/T.step*0.85))%T.N,Math.round(45/T.step)),lim=T.w[i]/2-2.5,l=Math.max(-lim,Math.min(lim,localCoord(T,i,x,z)[1]));
+ return {i,lat:l,x:T.x[i]-T.tz[i]*l,y:T.y[i],z:T.z[i]+T.tx[i]*l};}
+// 플레이어: 조준이 필요한 아이템은 누르는 동안 조준하고 놓을 때 쏜다. 나머지는 누르면 바로
+function playerItem(R,r,dt){
+ const q=r.it,down=r.inp.boost,k=q.slots[0];
+ if(pressed(r,"boost")&&k){if(ITEMS[k].aim){q.aim=k;q.aimT=0;q.lockTo=null;q.lockT=0;}else{useItem(R,r);return;}}
+ if(!q.aim)return;if(q.aim!==k||itemOut(r)){q.aim=0;return;}
+ if(down){q.aimT+=dt;stepAim(R,r,dt);return;}
+ const to=lockedOn(q);q.aim=0;
+ if(k==="bubble")useItem(R,r,{dist:throwDist(q.aimT)});
+ else useItem(R,r,{to}); // 고정하지 못하면 로켓은 곧장 날아가고, 자석은 쓰지 않고 남겨 둔다
+}
+// o가 없으면 앞의 상대를 자동으로 고른다. {to:null}이면 조준 없이 곧장
+function useItem(R,r,o){
  const q=r.it,k=q.slots[0];if(!k||q.useT>0||stunned(r)||itemOut(r))return false;
  const T=R.T,C=ITEM_CFG;let to=null;
- if(k==="magnet"){to=rivalAhead(R,r,C.MAG_RANGE);if(!to){emitEv(R,"notarget",r,r,k);q.useT=0.3;return false;}}
+ if(k==="magnet"){to=o?o.to:rivalAhead(R,r,C.MAG_RANGE);if(!to){emitEv(R,"notarget",r,r,k);q.useT=0.3;return false;}}
  q.slots.shift();q.useT=0.25;q.hold=0;r.stats.items=(r.stats.items||0)+1;
  const [,lat]=localCoord(T,r.idx,r.x,r.z),ent=e=>R.ents.push(Object.assign({id:++R.entN,k,by:r,t:0,x:r.x,y:r.y,z:r.z,i:r.idx,lat,r:1},e));
  if(k==="boost"){r.boostT=r.k.bDur*C.BOOST;r.fx.boost=1;}
  else if(k==="shield")q.shieldT=C.SHIELD;
  else if(k==="magnet"){q.magT=C.MAGNET;q.magTo=to;}
  else if(k==="cloud"){for(const o of R.rs)if(!ally(o,r)&&!itemOut(o)&&o.prog>r.prog){if(o.it.shieldT>0)emitEv(R,"block",o,r,k);else{o.it.slowT=C.CLOUD;emitEv(R,"slow",o,r,k);}}}
- else if(k==="rocket"){to=rivalAhead(R,r,C.ROCKET_RANGE);ent({to,h:r.h,x:r.x+Math.sin(r.h)*2,z:r.z+Math.cos(r.h)*2,y:r.y+0.8});if(to)emitEv(R,"aim",to,r,k);}
+ else if(k==="rocket"){to=o?o.to:rivalAhead(R,r,C.AIM_RANGE);const h=aimDir(r);ent({to,h,x:r.x+Math.sin(h)*2.6,z:r.z+Math.cos(h)*2.6,y:r.y+0.8});if(to)emitEv(R,"aim",to,r,k);}
  else if(k==="jelly"){const S=surfOf(T,r),x=r.x-Math.sin(r.h)*3,z=r.z-Math.cos(r.h)*3;ent({x,z,y:S.y[surfIdx(r)],r:1.1,i:nearest(T,x,z,r.idx,20)});}
- else if(k==="bubble"){const i=(r.idx+Math.round((34+speedOf(r)*0.75)/T.step))%T.N,l=Math.max(-T.w[i]/2+2.5,Math.min(T.w[i]/2-2.5,lat));ent({sx:r.x,sy:r.y+1,sz:r.z,i,lat:l,x:T.x[i]-T.tz[i]*l,y:T.y[i],z:T.z[i]+T.tx[i]*l,r:4.6});}
+ else if(k==="bubble")ent(Object.assign({sx:r.x,sy:r.y+1,sz:r.z,r:5.2},throwSpot(R,r,o?o.dist:34+speedOf(r)*0.75)));
  emitEv(R,"use",r,r,k);return true;
 }
 function stepEnts(R,dt){
@@ -1191,13 +1233,15 @@ function stepEnts(R,dt){
  R.ents=R.ents.filter(e=>{e.t+=dt;
   if(e.k==="rocket"){
    const to=e.to&&!itemOut(e.to)?e.to:null;let ax,az;
+   for(const r of R.rs){if(r===to||ally(r,e.by)||itemOut(r)||r.it.safeT>0||(r.x-e.x)**2+(r.z-e.z)**2>5.8||Math.abs(r.y-e.y)>3)continue;itemHit(R,r,"spin",e.by,"rocket");emitEv(R,"boom",r,e.by,"rocket");return false;} // 가는 길에 있던 상대도 맞는다
    e.i=nearest(T,e.x,e.z,e.i,14);
    const d=to?Math.hypot(to.x-e.x,to.z-e.z):1e9;
    if(d<32||(to&&to.br)&&d<90){ax=to.x-e.x;az=to.z-e.z;}else{const j=(e.i+Math.round(11/T.step))%T.N;ax=T.x[j]-e.x;az=T.z[j]-e.z;} // 멀면 길을 따라, 가까우면 곧장
+   if(!to){ax=Math.sin(e.h);az=Math.cos(e.h);const S=wallOver(T,e.i,e.x,e.z);if(S.over>0.6&&!T.cuts.some(c=>wallOver(c,nearest(c,e.x,e.z,c.N>>1,c.N>>1),e.x,e.z).over<0.6)){emitEv(R,"miss",e.by,e.by,"rocket");return false;}}
    const a=Math.atan2(ax,az),m=(d<32?9:6)*dt;e.h+=Math.max(-m,Math.min(m,angDiff(a,e.h)));
    const v=C.ROCKET_V;e.x+=Math.sin(e.h)*v*dt;e.z+=Math.cos(e.h)*v*dt;const gy=(to&&d<32?to.y:T.y[e.i])+0.8;e.y+=(gy-e.y)*Math.min(1,dt*10);
    if(to&&d<2.6){itemHit(R,to,"spin",e.by,e.k);emitEv(R,"boom",to,e.by,e.k);return false;}
-   if(e.t>7||(!to&&e.t>1.2)){return false;}
+   if(e.t>7||(!to&&e.t>2.2)){return false;}
    return true;
   }
   if(e.k==="bubble"){if(e.t>0.7){e.k="pool";e.t=0;emitEv(R,"splash",e.by,e.by,"bubble");e.px=e.x;}return true;}
@@ -1225,15 +1269,14 @@ function stepItems(R,dt){
 function itemThink(R,r,dt){
  const q=r.it,k=q.slots[0],D=DIFFS[r.diff];if(!k||stunned(r)){q.hold=0;return;}
  if(!q.hold)q.wait=0.6+Math.random()*(3.4-2.4*D.drift);q.hold+=dt;if(q.hold<q.wait)return;
- const T=R.T;let go=false;
- if(k==="boost"){let c=0;for(let i=4;i<Math.round(60/T.step);i+=2)c=Math.max(c,Math.abs(T.lcur[(r.idx+i)%T.N]));go=!r.drifting&&!r.air&&c<0.02;}
+ const T=R.T;let go=false,o;
+ if(k==="rocket"||k==="magnet"){stepAim(R,r,dt);if(q.lockTo&&q.lockT>ITEM_CFG.LOCK+(1-D.drift)*0.8){go=true;o={to:q.lockTo};}} // 봇도 똑같이 조준 원 안에 잡아야 쏜다
+ else if(k==="boost"){let c=0;for(let i=4;i<Math.round(60/T.step);i+=2)c=Math.max(c,Math.abs(T.lcur[(r.idx+i)%T.N]));go=!r.drifting&&!r.air&&c<0.02;}
  else if(k==="shield")go=R.ents.some(e=>e.k==="rocket"&&e.to===r&&Math.hypot(e.x-r.x,e.z-r.z)<45)?Math.random()<D.inst*dt*6:q.hold>9;
- else if(k==="rocket")go=!!rivalAhead(R,r,ITEM_CFG.ROCKET_RANGE*0.8);
- else if(k==="magnet")go=!!rivalAhead(R,r,ITEM_CFG.MAG_RANGE*0.9);
  else if(k==="jelly")go=R.rs.some(o=>!ally(o,r)&&!itemOut(o)&&(r.prog-o.prog)*T.L>4&&(r.prog-o.prog)*T.L<30);
- else if(k==="bubble")go=!!rivalAhead(R,r,85);
+ else if(k==="bubble"){const to=aimPick(R,r,75,null);if(to){const d=Math.hypot(to.x-r.x,to.z-r.z)+speedOf(to)*0.8+(Math.random()-0.5)*D.err*9;go=true;o={dist:Math.max(18,Math.min(80,d))};}}
  else go=r.rank>1;
- if(go||q.hold>14){if(!useItem(R,r)&&q.slots.length>1)q.slots.push(q.slots.shift());q.hold=0;}
+ if(go||q.hold>14){if(!useItem(R,r,o)&&q.slots.length>1)q.slots.push(q.slots.shift());q.hold=0;}
 }
 
 /* ---------- 레이스 전체 ---------- */
@@ -1293,14 +1336,14 @@ function stepRace(R,dt,playerInput){
   if(r.retired)continue;
   if(r.it&&stunned(r)){ // 갇히거나 도는 동안: 조작 불가. 물방울은 ←→를 번갈아 누르면 빨리 나온다
    const q=r.it,tap=r.isBot||r.autoPilot?(Math.random()<DIFFS[r.diff].drift*dt*4):(playerInput.left&&!q.pl)||(playerInput.right&&!q.pr);
-   q.pl=playerInput.left;q.pr=playerInput.right;if(tap&&q.trapT>0){q.trapT=Math.max(0.01,q.trapT-0.13);q.mash=0.15;}q.mash=Math.max(0,q.mash-dt);
+   q.aim=0;q.pl=playerInput.left;q.pr=playerInput.right;if(tap&&q.trapT>0){q.trapT=Math.max(0.01,q.trapT-0.13);q.mash=0.15;}q.mash=Math.max(0,q.mash-dt);
    for(const k in r.inp)r.inp[k]=0;r.bot.stuck=0;r.bot.progressT=0;const f=Math.exp(-(q.trapT>0?7:1.5)*dt);r.vx*=f;r.vz*=f;
   }
   else if(r.isBot||r.autoPilot) botThink(r,dt,{T,started:true,t:R.t,R});
   else { Object.assign(r.inp,playerInput); }
   if(r.it&&!r.finished){ if(r.isBot)itemThink(R,r,dt); else if(!r.autoPilot){
-   if(pressed(r,"boost"))useItem(R,r);
-   if(playerInput.swap&&!r.it.ps&&r.it.slots.length===2){r.it.slots.reverse();emitEv(R,"swap",r,r);} r.it.ps=playerInput.swap; } }
+   playerItem(R,r,dt);
+   if(playerInput.swap&&!r.it.ps&&r.it.slots.length===2&&!r.it.aim){r.it.slots.reverse();emitEv(R,"swap",r,r);} r.it.ps=playerInput.swap; } }
   if(r.finished&&r.isBot){ r.inp.boost=0; }
   stepRacer(r,dt,{T,started:true});
   updateProgress(r,T,R.t,R.laps);
@@ -1316,7 +1359,7 @@ function stepRace(R,dt,playerInput){
  }
 }
 
-//{TRACKS,KARTS,CHARS,DIFFS,PHYS,buildTrack,makeRace,stepRace,stepRacer,makeRacer,nearestGlobal,kartGrades,speedOf,TRACK_CACHE,ITEMS,rollItem,itemWeights,useItem,itemHit,boxRows};
+//{TRACKS,KARTS,CHARS,DIFFS,PHYS,buildTrack,makeRace,stepRace,stepRacer,makeRacer,nearestGlobal,kartGrades,speedOf,TRACK_CACHE,ITEMS,rollItem,itemWeights,useItem,itemHit,boxRows,aimPick,throwDist};
 
 /* ===================== RENDER: Three.js 장면 ===================== */
 const THEMES={
@@ -1337,17 +1380,33 @@ const THEMES={
 
 const GFX={renderer:null,scene:null,camera:null,world:null,sun:null,hemi:null,clock:0};
 
+/* ---------- 화면 품질: 느린 그래픽(내장 그래픽)에서는 자동으로 가볍게 ---------- */
+// auto: 내장 그래픽이면 가장자리 다듬기(MSAA)를 끄고, 프레임이 밀리면 해상도를 조금씩 낮춘다. sharp: 항상 선명. fast: 항상 가볍게
+const QUAL={mode:"auto",aa:true,k:1,bad:0,n:0,sum:0,good:0,top:1,
+ names:{auto:"자동",sharp:"선명",fast:"빠름"},
+ ratio(){const d=Math.min(2,window.devicePixelRatio||1);return this.mode==="sharp"?d:this.mode==="fast"?Math.min(d,1)*0.75:Math.min(d,1.25)*this.k;},
+ slowGpu(){try{const g=document.createElement("canvas").getContext("webgl"),e=g.getExtension("WEBGL_debug_renderer_info"),n=String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER)),x=g.getExtension("WEBGL_lose_context");if(x)x.loseContext();return !/NVIDIA|GeForce|RTX|Radeon RX|Radeon Pro|Apple M/i.test(n);}catch(e){return true;}},
+ needAA(){return this.mode==="sharp"||(this.mode==="auto"&&!this.slow);},
+ init(){try{const m=localStorage.getItem("kartQuality");if(this.names[m])this.mode=m;}catch(e){}this.slow=this.slowGpu();this.aa=this.needAA();},
+ set(m){this.mode=m;this.k=this.top=1;try{localStorage.setItem("kartQuality",m);}catch(e){}this.apply();},
+ apply(){GFX.renderer.setPixelRatio(this.ratio());resizeGfx();},
+ // 1초마다 평균 프레임 시간을 보고 해상도를 조절한다. 한 번 올렸다가 다시 밀리면 그보다 높게는 올리지 않는다
+ step(dt){if(this.mode!=="auto"||document.hidden||dt<=0||dt>0.2)return;this.sum+=dt;this.n++;if(this.sum<1)return;const a=this.sum/this.n;this.sum=this.n=0;
+  if(a>0.0185){this.good=0;if(++this.bad>=2&&this.k>0.62){this.top=Math.min(this.top,this.k-0.01);this.k=Math.max(0.6,this.k-0.1);this.bad=0;this.apply();}}
+  else{this.bad=0;if(++this.good>=12&&this.k+0.1<=this.top+1e-6){this.good=0;this.k+=0.1;this.apply();}}}
+};
 function initGfx(canvas){
- const r=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
- r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+ QUAL.init();
+ const r=new THREE.WebGLRenderer({canvas,antialias:QUAL.aa,powerPreference:"high-performance"});
+ r.setPixelRatio(QUAL.ratio());
  r.outputEncoding=THREE.sRGBEncoding;
- r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap;
+ r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFShadowMap;
  GFX.renderer=r;
  GFX.scene=new THREE.Scene();
  GFX.camera=new THREE.PerspectiveCamera(72,1,0.3,2000);
  GFX.hemi=new THREE.HemisphereLight(0xffffff,0x666666,0.78); GFX.scene.add(GFX.hemi);
  const s=new THREE.DirectionalLight(0xffffff,0.95); s.castShadow=true;
- s.shadow.mapSize.set(2048,2048); const sc=s.shadow.camera; sc.left=-55;sc.right=55;sc.top=55;sc.bottom=-55;sc.near=1;sc.far=260; s.shadow.bias=-0.0006; s.shadow.normalBias=0.02;
+ s.shadow.mapSize.set(2048,2048); const sc=s.shadow.camera; sc.left=-48;sc.right=48;sc.top=48;sc.bottom=-48;sc.near=1;sc.far=260; s.shadow.bias=-0.0006; s.shadow.normalBias=0.02;
  GFX.sun=s; GFX.scene.add(s); GFX.scene.add(s.target);
  resizeGfx();
 }
@@ -1402,8 +1461,8 @@ function clearRaceGraphics(){
 function mergeStaticParts(root){
  const parents=[];root.traverse(o=>{if(o.isGroup)parents.push(o);});
  for(const parent of parents){const groups=new Map();
-  for(const o of parent.children){if(!o.isMesh||o.userData.keepSeparate||Array.isArray(o.material)||o.material.transparent)continue;
-   const key=o.material.uuid+':'+o.castShadow+':'+o.receiveShadow;
+  for(const o of parent.children){if(!o.isMesh||o.isInstancedMesh||o.userData.keepSeparate||Array.isArray(o.material)||o.material.transparent)continue;
+   const key=o.material.uuid+':'+o.castShadow+':'+o.receiveShadow+':'+o.renderOrder+':'+Object.keys(o.geometry.attributes).sort();
    if(!groups.has(key))groups.set(key,[]);groups.get(key).push(o);
   }
   for(const parts of groups.values()){if(parts.length<2)continue;
@@ -1413,7 +1472,7 @@ function mergeStaticParts(root){
     const data=new Float32Array(attrs.reduce((n,a)=>n+a.array.length,0));let at=0;for(const a of attrs){data.set(a.array,at);at+=a.array.length;}
     merged.setAttribute(key,new THREE.BufferAttribute(data,attrs[0].itemSize));
    }
-   const m=new THREE.Mesh(merged,parts[0].material);m.castShadow=parts[0].castShadow;m.receiveShadow=parts[0].receiveShadow;
+   const m=new THREE.Mesh(merged,parts[0].material);m.castShadow=parts[0].castShadow;m.receiveShadow=parts[0].receiveShadow;m.renderOrder=parts[0].renderOrder;
    parts.forEach(o=>parent.remove(o));parent.add(m);baked.forEach(g=>g.dispose());
    // The source geometries were not uploaded yet; leave any shared wheel
    // geometry alive for its remaining siblings. GC reclaims unused CPU arrays.
@@ -1443,7 +1502,8 @@ function buildWorld(T){
  for(let i=0;i<pos.count;i++){const y=pos.getY(i)/1500,t=Math.max(0,Math.min(1,y*1.6));const c=hor.clone().lerp(top,t);sc.push(c.r,c.g,c.b);}
  skyG.setAttribute("color",new THREE.Float32BufferAttribute(sc,3));
  const sky=new THREE.Mesh(skyG,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false}));
- sky.renderOrder=-10; G.add(sky); GFX.world.sky=sky;
+ sky.renderOrder=20; sky.userData.keepSeparate=true; G.add(sky); // 불투명한 것 중 맨 나중에 그려 가려진 곳은 건너뛴다
+ GFX.world.sky=sky;
 
  // 트랙 경계
  let minX=1e9,maxX=-1e9,minZ=1e9,maxZ=-1e9;
@@ -1472,7 +1532,7 @@ function buildWorld(T){
  }
  tg.setAttribute("color",new THREE.Float32BufferAttribute(tcol,3)); tg.computeVertexNormals();
  const terrain=new THREE.Mesh(tg,new THREE.MeshLambertMaterial({vertexColors:true}));
- terrain.receiveShadow=true; G.add(terrain);
+ terrain.receiveShadow=true; terrain.renderOrder=10; G.add(terrain);
 
  if(th.pool){const q=th.pool,m=new THREE.Mesh(new THREE.PlaneGeometry(W+1600,D+1600),q.glow?new THREE.MeshBasicMaterial({color:q.c}):new THREE.MeshPhongMaterial({color:q.c,shininess:90}));m.rotation.x=-Math.PI/2;m.position.set(cx,q.y,cz);G.add(m);}
 
@@ -1539,14 +1599,14 @@ const ends=[]; // 벽이 끊긴 끝: 지름길 입구·출구 기둥 자리
   for(const [x,y,z] of ends){const q=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.5,1.7,12),pm);q.position.set(x,y+0.6,z);q.castShadow=true;G.add(q);const r=new THREE.Mesh(new THREE.CylinderGeometry(0.47,0.48,0.32,12),pw);r.position.set(x,y+0.95,z);G.add(r);}}
 
  // 코너 화살표 표지판 (바깥쪽)
- const chev=new THREE.MeshLambertMaterial({map:chevronTex()}), chevG=new THREE.PlaneGeometry(3.6,1.8);
+ const chev=new THREE.MeshLambertMaterial({map:chevronTex()}), chevG=new THREE.PlaneGeometry(4.2,2.1), chevL=chevG.clone(), postM=new THREE.MeshLambertMaterial({color:0x555555}), postG=new THREE.BoxGeometry(0.15,0.8,0.15);{const u=chevL.attributes.uv;for(let i=0;i<u.count;i++)u.setX(i,1-u.getX(i));};
  let lastSign=-99;
  for(let i=0;i<N;i++){
   const c=T.cur[i]; if(Math.abs(c)<0.022||i-lastSign<9)continue; lastSign=i;
   const outSide=c>0?1:-1, nX=-T.tz[i]*outSide, nZ=T.tx[i]*outSide, hw=T.w[i]/2;
-  if(inCut(T.x[i]+nX*hw,T.z[i]+nZ*hw))continue; const m=new THREE.Mesh(chevG,chev); m.position.set(T.x[i]+nX*(hw+0.1),T.y[i]+WH+1.05,T.z[i]+nZ*(hw+0.1));
-  m.lookAt(T.x[i],T.y[i]+WH+1.05,T.z[i]); if(c>0) m.scale.x=-1; G.add(m); // 그림은 >>>. 왼쪽 코너에서만 뒤집어 <<<
-  const post=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.8,0.15),new THREE.MeshLambertMaterial({color:0x555555}));post.position.set(m.position.x+nX*0.1,T.y[i]+WH+0.1,m.position.z+nZ*0.1);G.add(post);
+  if(inCut(T.x[i]+nX*hw,T.z[i]+nZ*hw))continue; const m=new THREE.Mesh(c>0?chevL:chevG,chev); m.position.set(T.x[i]+nX*(hw+0.1),T.y[i]+WH+1.05,T.z[i]+nZ*(hw+0.1));
+  m.lookAt(T.x[i],T.y[i]+WH+1.05,T.z[i]); G.add(m); // 그림은 >>>. 왼쪽 코너에서만 뒤집어 <<<
+  const post=new THREE.Mesh(postG,postM);post.position.set(m.position.x+nX*0.1,T.y[i]+WH+0.1,m.position.z+nZ*0.1);G.add(post);
  }
 
  // 출발선 + 게이트
@@ -1598,6 +1658,7 @@ const ends=[]; // 벽이 끊긴 끝: 지름길 입구·출구 기둥 자리
 
  buildParts(T,th,G,terrainH,nearInfo,rt);
  buildDecor(T,th,G,terrainH,nearInfo);
+ mergeStaticParts(G); // 표지판·기둥처럼 재료가 같은 것들을 하나로 합쳐 그리는 횟수를 줄인다
  return GFX.world;
 }
 
@@ -2022,7 +2083,8 @@ function makeItemFx(){
  hue.forEach((c,i)=>{gem.setColorAt(i,c);band.setColorAt(i,c.clone().lerp(new THREE.Color(1,1,1),0.45));});for(const m of [core,gem,band]){m.frustumCulled=false;G.add(m);}
  const ball=(c,o,r)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,20,14),new THREE.MeshPhongMaterial({color:c,transparent:true,opacity:o,shininess:160,depthWrite:false}));m.visible=false;G.add(m);return m;};
  const per=RACE.rs.map(()=>{const cl=new THREE.Group(),cm=new THREE.MeshLambertMaterial({color:0x4b5278});for(const [x,y,r] of [[-0.7,0,0.6],[0.1,0.2,0.85],[0.9,0,0.55]]){const q=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),cm);q.position.set(x,y,0);cl.add(q);}cl.visible=false;G.add(cl);return {trap:ball(0x7fd8ff,0.42,2),shield:ball(0xffd84a,0.34,1.95),cloud:cl};});
- IFX={G,gem,core,band,per,ents:new Map(),o:new THREE.Object3D()};GFX.scene.add(G);updateItemFx(0,0);
+ const ring=new THREE.Group(),rm=new THREE.MeshBasicMaterial({color:0x38c8ff,transparent:true,opacity:0.9,depthWrite:false,depthTest:false,side:THREE.DoubleSide});for(const [a,b] of [[4.6,5.3],[2,2.5],[0,0.6]]){const m=new THREE.Mesh(new THREE.RingGeometry(a,b,40),rm);m.rotation.x=-Math.PI/2;m.renderOrder=5;ring.add(m);}{const m=new THREE.Mesh(new THREE.CylinderGeometry(4.9,4.9,3.4,36,1,true),new THREE.MeshBasicMaterial({color:0x7fe0ff,transparent:true,opacity:0.3,depthWrite:false,depthTest:false,side:THREE.DoubleSide}));m.position.y=1.7;m.renderOrder=5;ring.add(m);}ring.visible=false;G.add(ring);
+ IFX={G,gem,core,band,per,ring,ents:new Map(),o:new THREE.Object3D()};GFX.scene.add(G);updateItemFx(0,0);
 }
 function clearItemFx(){if(!IFX)return;disposeObjects([IFX.G]);IFX=null;}
 function entMesh(e){
@@ -2037,6 +2099,7 @@ function updateItemFx(dt,t){
  if(!IFX)return;const {o,gem,core,band}=IFX,cam=GFX.camera.position;
  RACE.boxes.forEach((b,i)=>{const k=b.cd>0?Math.max(0,1-b.cd*4):1,s=k||0.0001;o.position.set(b.x,b.y+1.35+Math.sin(t*2.4+i)*0.14,b.z);o.rotation.set(0,t*1.7+i,0);o.scale.set(s*0.95,s*1.2,s*0.95);o.updateMatrix();gem.setMatrixAt(i,o.matrix);o.rotation.y*=-1.6;o.updateMatrix();core.setMatrixAt(i,o.matrix);o.rotation.set(Math.PI/2+Math.sin(t*1.5+i)*0.35,Math.cos(t*1.5+i)*0.35,0);o.scale.setScalar(s);o.updateMatrix();band.setMatrixAt(i,o.matrix);});
  for(const m of [gem,core,band])m.instanceMatrix.needsUpdate=true;
+ {const p=RACE.rs[0],on=p.it.aim==="bubble";IFX.ring.visible=on;if(on){const e=throwSpot(RACE,p,throwDist(p.it.aimT));IFX.ring.position.set(e.x,e.y+0.25,e.z);IFX.ring.rotation.y=t*2;}}
  const live=new Set();
  for(const e of RACE.ents){const key=e.id+e.k;live.add(key);let m=IFX.ents.get(key);if(!m){m=entMesh(e);IFX.ents.set(key,m);IFX.G.add(m);}
   if(e.k==="bubble"){const u=Math.min(1,e.t/0.7);m.position.set(e.sx+(e.x-e.sx)*u,e.sy+(e.y+0.4-e.sy)*u+Math.sin(u*Math.PI)*6,e.sz+(e.z-e.sz)*u);}
@@ -2177,6 +2240,13 @@ function updateInstFx(G,r,m,dt,t){
 
 /* ---------- 카메라 ---------- */
 const CAM={x:0,y:5,z:-10,yaw:0,fov:72,back:0,side:0,init:false};
+// 카메라와 내 카트 사이에 끼어 화면을 가리는 뒤차는 본 화면에서만 숨긴다
+function hideBlockers(){
+ const c=GFX.camera.position,p=RACE.rs[0],dx=p.x-c.x,dz=p.z-c.z,D=Math.hypot(dx,dz)||1,out=[];
+ for(let i=1;i<MESHES.length;i++){const r=RACE.rs[i],ex=r.x-c.x,ez=r.z-c.z,f=(ex*dx+ez*dz)/D,l=Math.abs(ex*dz-ez*dx)/D;
+  if(f>-2&&f<D-2.4&&l<2.6&&Math.abs(r.y-p.y)<4&&MESHES[i].visible){MESHES[i].visible=false;out.push(MESHES[i]);}}
+ return out;
+}
 function updateCamera(r,dt,mode){
  const c=GFX.camera, spd=speedOf(r), course=spd>3?Math.atan2(r.vx,r.vz):r.h;
  // 카메라는 차체가 아니라 진행 방향(속도 벡터)을 따라간다 → 드리프트 때 카트가 비스듬히 보인다
@@ -2285,6 +2355,8 @@ const SFX={
  landDrift(){hiss(0.35,{vol:0.3,from:3000,to:1200,q:4});tone(520,0.2,{type:"triangle",vol:0.14,to:1040});},
  wall(){tone(210,0.12,{type:"square",vol:0.1,to:90});hiss(0.14,{vol:0.3,from:3500,to:700,q:2});tone(80,0.2,{type:"sine",vol:0.35,to:45});},  // 쾅
  tick(){tone(900,0.04,{type:"square",vol:0.05,to:1200});},
+ lock(){tone(1250,0.07,{type:"square",vol:0.09});tone(1650,0.16,{type:"square",vol:0.09,at:(SND.ctx?SND.ctx.currentTime:0)+0.08});},
+ score(){const t=SND.ctx?SND.ctx.currentTime:0;[784,1047,1568].forEach((f,i)=>tone(f,0.16,{type:"square",vol:0.08,at:t+i*0.06}));hiss(0.2,{vol:0.2,from:1500,to:300});},
  box(){hiss(0.12,{vol:0.16,from:5000,to:7000});tone(1400,0.12,{type:"triangle",vol:0.14,to:2200});},
  warn(){tone(980,0.09,{type:"square",vol:0.08});tone(740,0.12,{type:"square",vol:0.08,at:(SND.ctx?SND.ctx.currentTime:0)+0.1});},
  rocket(){hiss(0.6,{vol:0.28,from:500,to:3800});tone(220,0.45,{type:"sawtooth",vol:0.1,to:900});},
@@ -2361,6 +2433,7 @@ function buildMenu(){
  $("optItem").onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;SEL.item=+b.dataset.v;refreshMenu();};
  $("itemList").innerHTML=ITEM_KEYS.map(k=>`<div>${ITEM_SVG[k]}<span><b>${ITEMS[k].n}</b>${ITEMS[k].d}</span></div>`).join("");
  buildBotBox();
+ const ql=()=>{$("qualBtn").textContent="화면: "+QUAL.names[QUAL.mode]+(QUAL.needAA()!==QUAL.aa?" (새로고침하면 적용)":"");};ql();$("qualBtn").onclick=()=>{const k=Object.keys(QUAL.names);QUAL.set(k[(k.indexOf(QUAL.mode)+1)%k.length]);ql();};
  $("kartList").innerHTML=KARTS.map((k,i)=>`<button class="kchip" data-k="${i}"><i style="background:${k.color}"></i><span>${k.name}<small>${k.type}</small></span></button>`).join("");
  $("trackList").innerHTML=TRACKS.map((t,i)=>`<button class="tcard" data-t="${i}"><canvas width="300" height="168" id="tmap${i}"></canvas><b>${t.name}</b><small>${t.sub}</small></button>`).join("");
  TRACKS.forEach((t,i)=>drawTrackThumb($("tmap"+i),getTrack(i)));
@@ -2429,7 +2502,7 @@ function refreshMenu(){
  document.querySelectorAll("#optMode button").forEach(b=>b.classList.toggle("on",+b.dataset.v===SEL.mode));
  $("fmtRow").classList.toggle("hide",SEL.mode!==1);
  const bad=teamCheck();
- $("modeInfo").textContent=bad||(SEL.mode===0?(SEL.item?"상자를 먹고 아이템으로 역전해요 · Ctrl 사용, X 순서 바꾸기":"개인전 · 색은 외형만 달라져요"):`팀전 · ${new Set([SEL.color,...botsOf().map(b=>b.t)]).size}팀 · 같은 색이 한 팀 · 순위 포인트 합산`);
+ $("modeInfo").textContent=bad||(SEL.mode===0?(SEL.item?"Ctrl 사용(누르고 있으면 조준, 놓으면 발사) · X 순서 바꾸기":"개인전 · 색은 외형만 달라져요"):`팀전 · ${new Set([SEL.color,...botsOf().map(b=>b.t)]).size}팀 · 같은 색이 한 팀 · 순위 포인트 합산`);
  $("modeInfo").classList.toggle("bad",!!bad);$("goBtn").disabled=!!bad;
  document.querySelectorAll("#charList .chip").forEach(b=>b.classList.toggle("on",+b.dataset.c===SEL.char));
  document.querySelectorAll("#kartList .kchip").forEach(b=>b.classList.toggle("on",+b.dataset.k===SEL.kart));
@@ -2576,7 +2649,7 @@ function loadLineup(rs){
 /* ---------- 경기 ---------- */
 // 한 판: 대기실 → loading → intro → race → result → 대기실. 시간은 CONFIG.flow
 let phaseT=0, loadFrames=0;
-const TIPS=["드리프트가 끝나는 순간 ↑를 떼었다 다시 누르면 순간 부스터!","방향키를 계속 꺾으면 더 깊게 미끄러지지만 속도도 더 잃어요.","드리프트로 게이지를 채우면 부스터가 생겨요. Ctrl 또는 Z로 사용!","출발 직전(0.25초 전)에 ↑를 누르면 출발 부스터가 나가요.","벽에 부딪히면 R 키로 트랙에 복귀할 수 있어요."],ITEM_TIPS=["방패는 아껴 두었다가 빨간 화살표가 뜰 때 쓰세요!","물방울에 갇히면 ←→를 번갈아 빠르게 누르면 일찍 나와요.","젤리는 좁은 터널이나 코너 앞에 떨어뜨리면 잘 걸려요.","X 키로 두 아이템의 순서를 바꿀 수 있어요.","뒤처져 있을수록 부스터와 자석이 잘 나와요."];
+const TIPS=["드리프트가 끝나는 순간 ↑를 떼었다 다시 누르면 순간 부스터!","방향키를 계속 꺾으면 더 깊게 미끄러지지만 속도도 더 잃어요.","드리프트로 게이지를 채우면 부스터가 생겨요. Ctrl 또는 Z로 사용!","출발 직전(0.25초 전)에 ↑를 누르면 출발 부스터가 나가요.","벽에 부딪히면 R 키로 트랙에 복귀할 수 있어요."],ITEM_TIPS=["로켓과 자석은 Ctrl을 누르고 있으면 조준돼요. 삑 소리가 나면 놓으세요!","물방울은 Ctrl을 누르는 동안 떨어질 자리가 움직여요. 앞차 자리에 맞춰 놓으세요!","방패는 아껴 두었다가 빨간 화살표가 뜰 때 쓰세요!","물방울에 갇히면 ←→를 번갈아 빠르게 누르면 일찍 나와요.","젤리는 좁은 터널이나 코너 앞에 떨어뜨리면 잘 걸려요.","X 키로 두 아이템의 순서를 바꿀 수 있어요.","뒤처져 있을수록 부스터와 자석이 잘 나와요."];
 function startRace(){
  if(STATE==="race"||STATE==="loading"||STATE==="intro"||teamCheck())return;
  if(BOTSEL>=0)closeBot();
@@ -2724,31 +2797,58 @@ function updateHeadMsg(){const p=RACE.rs[0],h=$("hHead");if(!h.dataset.t)return;
 function prepHUD(){
  const p=RACE.rs[0];$("hCard").style.setProperty("--cc",charColor(p.char,p.color));
  $("hCard").innerHTML=avatarSVG(p.char,p.color)+"<b>"+CHARS[p.char].name+"</b><em id=\"hRear\"></em>";$("hCard").classList.remove("rear");REAR.r=null;REAR.txt="";
- attackT=0;hudTick=1;$("hud").classList.toggle("itm",RACE.item);$("hFx").className="";hide("hAim");
+ attackT=0;hudTick=1;$("hud").classList.toggle("itm",RACE.item);$("hFx").className="";for(const k of ["hAim","hScope","hTip"])hide(k);$("hFeed").innerHTML=$("hMarks").innerHTML="";
  for(const i of [0,1]){const e=$("item"+i);e.dataset.k="";e.classList.remove("roll","on");e.innerHTML=RACE.item?"":CAN+(i?"":"<small>Ctrl</small>");}
 }
 let hudTick=0;
 function updateItemHUD(R,p){
  const q=p.it,roll=q.rollT>0?q.slots.length:-1;
  for(const i of [0,1]){const e=$("item"+i),r=roll===i,k=r?ITEM_KEYS[Math.floor(q.rollT*14)%ITEM_KEYS.length]:q.slots[i]||"",key=k+(r?"~":"");
-  if(e.dataset.k!==key){e.dataset.k=key;e.innerHTML=k?ITEM_SVG[k]+(r?"":`<small>${i?"X":"Ctrl"}</small>`):"";e.classList.toggle("on",!!k&&!r);e.classList.toggle("roll",r);if(r)SFX.tick();}}
+  if(e.dataset.k!==key){e.dataset.k=key;e.innerHTML=k?ITEM_SVG[k]+(r?"":`<small>${i?"X":ITEMS[k].aim?"Ctrl 꾹":"Ctrl"}</small>`):"";e.classList.toggle("on",!!k&&!r);e.classList.toggle("roll",r);if(r)SFX.tick();}}
  $("hFx").className=q.trapT>0?"trap":q.slowT>0?"slow":q.shieldT>0?"shield":"";
- const to=q.slots[0]==="rocket"?rivalAhead(R,p,ITEM_CFG.ROCKET_RANGE):q.slots[0]==="magnet"?rivalAhead(R,p,ITEM_CFG.MAG_RANGE):null,s=to&&toScreen(to.x,to.y+0.9,to.z);$("hAim").classList.toggle("hide",!s);if(s)$("hAim").style.transform=`translate(${s[0]}px,${s[1]}px)`;
+ updateAimHUD(R,p,q);updateHitMarks(R,p);
  // 나를 노리는 로켓이나 발밑으로 날아오는 물방울이 있으면 빨간 화살표
  if(R.ents.some(e=>(e.k==="rocket"&&e.to===p)||(e.k==="bubble"&&!ally(e.by,p)&&Math.hypot(e.x-p.x,e.z-p.z)<26))){if(attackT<=0)SFX.warn();showAttackWarn(0.35);}
- const who=r=>r===p?"나":r.name;
+ const who=r=>r===p?"나":r.name,feed=[];
  for(const e of R.ev){const me=e.r===p,by=e.by===p;
+  if(e.k==="hit"||e.k==="block"||e.k==="slow")feed.push(e);
   if(e.k==="box"&&me)SFX.box();
   else if(e.k==="got"&&me){popMsg(ITEMS[e.item].n+"!","orange");SFX.charge();}
   else if(e.k==="use"&&me){if(e.item!=="boost")(SFX[e.item]||SFX.inst)();}
   else if(e.k==="notarget"&&me)popMsg("앞에 가까운 상대가 없어요","blue");
   else if(e.k==="swap"&&me)SFX.tick();
-  else if(e.k==="hit"){if(me){popMsg(e.item==="bubble"?"물방울에 갇혔다! ←→ 연타":e.item==="jelly"?"미끌!":who(e.by)+"의 로켓에 맞았다!","orange");CAM.shake=Math.max(CAM.shake||0,0.8);(e.item==="bubble"?SFX.trap:SFX.hit)();}else if(by){popMsg(who(e.r)+" 명중!","green");SFX.pad();}}
+  else if(e.k==="hit"){if(me){popMsg(e.item==="bubble"?"물방울에 갇혔다! ←→ 연타":e.item==="jelly"?"미끌!":who(e.by)+"의 로켓에 맞았다!","orange");CAM.shake=Math.max(CAM.shake||0,0.8);(e.item==="bubble"?SFX.trap:SFX.hit)();}else if(by){popMsg(e.item==="bubble"?e.r.name+" 가뒀다!":e.r.name+" 명중!","green");SFX.score();}}
   else if(e.k==="block"){if(me){popMsg("방패로 막았다!","green");SFX.shield();}else if(by)popMsg(who(e.r)+"의 방패에 막혔다","blue");}
   else if(e.k==="slow"&&me){popMsg(who(e.by)+"의 먹구름!","orange");SFX.cloud();}
   else if(e.k==="splash"&&Math.hypot(e.r.x-p.x,e.r.z-p.z)<90)SFX.bubble();
+  else if(e.k==="miss"&&by)popMsg("빗나갔다!","blue");
   itemBurst(e);}
+ // 먹구름처럼 한꺼번에 여럿이 걸린 것은 한 줄로 묶는다
+ while(feed.length){const e=feed[0],g=feed.filter(x=>x.k===e.k&&x.by===e.by&&x.item===e.item);for(const x of g)feed.splice(feed.indexOf(x),1);addFeed(p,e,g.map(x=>x.r));}
  R.ev.length=0;
+}
+/* 위쪽 가운데 알림: 누가 → 무엇으로 → 누구를. 내가 맞힌 것은 초록, 내가 당한 것은 빨강 */
+function addFeed(p,e,list){
+ const box=$("hFeed"),me=list.includes(p),d=document.createElement("div"),nm=r=>r===p?"나":r.name,v=me?p:list[0];
+ d.className=me&&e.k!=="block"?"me":e.by===p?"by":"";d.innerHTML=faceHTML(e.by.char,e.by.color)+nm(e.by)+ITEM_SVG[e.item]+faceHTML(v.char,v.color)+nm(v)+(list.length>1?" 외 "+(list.length-1)+"명":"")+(e.k==="block"?" 막음":e.by===p&&e.k==="hit"?" 명중!":"");
+ box.appendChild(d);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>d.classList.add("out"),3200);setTimeout(()=>d.remove(),3700);
+}
+/* 조준: 화면 가운데 조준 원 + 잡힌 상대 표시. 원 안에 0.5초 담고 있으면 고정된다 */
+function updateAimHUD(R,p,q){
+ const k=q.aim,sc=$("hScope"),am=$("hAim"),tip=$("hTip"),lock=k&&k!=="bubble"&&lockedOn(q);tip.classList.toggle("hide",!k);
+ if(!k){sc.classList.add("hide");am.classList.add("hide");q.beep=0;return;}
+ const a=aimDir(p),s=k==="bubble"?null:toScreen(p.x+Math.sin(a)*45,p.y+1.4,p.z+Math.cos(a)*45),to=k==="bubble"?null:q.lockTo,sp=k==="bubble"?throwSpot(R,p,throwDist(q.aimT)):null,m=sp?toScreen(sp.x,sp.y+4.5,sp.z):to&&toScreen(to.x,to.y+0.9,to.z);am.classList.toggle("drop",!!sp);
+ sc.classList.toggle("hide",!s);sc.classList.toggle("lock",!!lock);if(s)sc.style.transform=`translate(${s[0]}px,${s[1]}px)`;
+ am.classList.toggle("hide",!m);am.classList.toggle("lock",!!lock);if(m){am.style.transform=`translate(${m[0]}px,${m[1]}px)`;const w=(lock?"고정! ":"")+(to?to.name+" ":"")+Math.round(Math.hypot((to||sp).x-p.x,(to||sp).z-p.z))+"m",b=am.lastElementChild;if(b.textContent!==w)b.textContent=w;}
+ const w=k==="bubble"?"놓으면 표시된 자리에 던져요":lock?"지금 놓으세요!":to?"조준 중…":k==="rocket"?"상대를 원 안에 넣으세요 · 그냥 놓으면 곧장 발사":"상대를 원 안에 넣으세요";if(tip.textContent!==w)tip.textContent=w;
+ if(lock&&!q.beep){q.beep=1;SFX.lock();}else if(!lock)q.beep=0;
+}
+/* 공격에 걸린 상대 머리 위 표시: 멀리 있어도, 앞이 가려도 보인다 */
+const hurtIcon=q=>q.trapT>0||q.spinT>0?ITEM_SVG[q.why]:q.slowT>0?ITEM_SVG.cloud:q.shieldT>0?ITEM_SVG.shield:"";
+function updateHitMarks(R,p){
+ const box=$("hMarks");while(box.children.length<R.rs.length)box.appendChild(document.createElement("div"));
+ R.rs.forEach((r,i)=>{const e=box.children[i],q=r.it,on=r!==p&&(q.trapT>0||q.spinT>0),s=on&&toScreen(r.x,r.y+(q.trapT>0?4.2:3.2),r.z);e.style.visibility=s?"visible":"hidden";if(!s)return;
+  if(e.dataset.k!==q.why+r.id){e.dataset.k=q.why+r.id;e.innerHTML="<span>"+r.name+ITEM_SVG[q.why]+"</span>";}e.style.transform=`translate(${s[0]}px,${s[1]}px)`;});
 }
 function updateHUD(dt){
  const R=RACE,p=R.rs[0],T=R.T;
@@ -2767,7 +2867,7 @@ function updateHUD(dt){
   $("hBest").textContent=p.lapTimes.length?fmtT(Math.min(...p.lapTimes)):"-:--.--";
   const n=R.rs.length;$("hRank").innerHTML=p.rank+"<sup>"+ordinal(p.rank)+"</sup><small>"+p.rank+"/"+n+"</small>";
   const order=[...R.rs].sort((a,b)=>a.rank-b.rank);
-  const listHTML=order.map(r=>`<div class="rrow${r.isBot?"":" me"}${r.finished?" fin":""}"><em>${r.rank}</em><i style="background:${charColor(r.char,r.color)}"></i>${r.isBot?r.name:"나"}${r.finished?" ✓":""}</div>`).join("");
+  const listHTML=order.map(r=>`<div class="rrow${r.isBot?"":" me"}${r.finished?" fin":""}${r.it&&stunned(r)?" hurt":""}"><em>${r.rank}</em><i style="background:${charColor(r.char,r.color)}"></i>${r.isBot?r.name:"나"}${r.finished?" ✓":""}${r.it?hurtIcon(r.it):""}</div>`).join("");
   if(R.hudList!==listHTML){$("hList").innerHTML=listHTML;R.hudList=listHTML;}
   drawMinimap();
  }
@@ -2902,7 +3002,7 @@ function effects(r,m,dt){
 const DT=1/120;
 function frame(now){
  requestAnimationFrame(frame);
- const dt=Math.min(0.05,(now-(lastT||now))/1000); lastT=now;
+ const rawDt=(now-(lastT||now))/1000,dt=Math.min(0.05,rawDt); lastT=now;
  if(STATE==="loading"){stepLoading(dt);return;}
  if(STATE==="result"){stepResult(dt);return;}
  if(STATE==="menu"||!RACE){ if(STATE==="menu")renderPreview(dt); return; }
@@ -2913,6 +3013,7 @@ function frame(now){
   while(accT>=DT){
    // 자동 주행(결승 후)일 때는 봇 두뇌가 입력을 채움
    // autoPilot changes the controller, not player identity.
+   for(const r of RACE.rs){r.ox=r.x;r.oy=r.y;r.oz=r.z;r.oh=r.h;}
    stepRace(RACE,DT,inp);
    for(let i=0;i<RACE.rs.length;i++){const r=RACE.rs[i];r._fx=r._fx||{};for(const k in r.fx){if(r.fx[k])r._fx[k]=1;r.fx[k]=0;}}
    accT-=DT;
@@ -2924,8 +3025,10 @@ function frame(now){
   if(RACE.over&&resultTimer<0)resultTimer=RACE.t-RACE.rs[0].finishT<1.5&&RACE.rs[0].finished?CONFIG.flow.END_MSG+1.2:CONFIG.flow.END_MSG; // 내 "완주" 문구가 보인 뒤 "경기 종료"
   if(resultTimer>0){resultTimer-=dt;if(resultTimer<=0)showResult();}
  }
- // 그리기
- const t=now/1000;
+ // 그리기: 물리는 1/120초 단위라, 남은 시간만큼 이전 위치와 섞어 그려야 화면이 떨리지 않는다. 그린 뒤에는 원래 값으로 되돌린다
+ const t=now/1000,mix=STATE==='race'?accT/DT:1;
+ if(STATE==='race')QUAL.step(rawDt);
+ for(const r of RACE.rs){r.sx=r.x;r.sy=r.y;r.sz=r.z;r.sh=r.h;if(mix<1&&r.ox!==undefined&&Math.abs(r.x-r.ox)+Math.abs(r.z-r.oz)<3){r.x=r.ox+(r.x-r.ox)*mix;r.y=r.oy+(r.y-r.oy)*mix;r.z=r.oz+(r.z-r.oz)*mix;r.h=r.oh+angDiff(r.h,r.oh)*mix;}}
  RACE.rs.forEach((r,i)=>{updateKartMesh(MESHES[i],r,STATE==="race"&&!RACE.over?dt:0,t); if(STATE==="race")effects(r,MESHES[i],dt);updateInstFx(INSTFX[i],r,MESHES[i],STATE==="race"?dt:0,t);});
  {const run=STATE==="race"?dt:0;stepWorld(RACE.t,run);updateItemFx(run,t);}
  stepSkids(SKIDS,STATE==="race"?dt:0);stepSkids(TRAILS,STATE==="race"?dt:0);stepRings(STATE==="race"?dt:0);
@@ -2936,8 +3039,11 @@ function frame(now){
  else updateCamera(RACE.rs[0],STATE==="race"?dt:0.0001);
  if(STATE==="race"){GFX.camera.updateMatrixWorld();updateHeadMsg();updateAttackWarn(dt);}
  if(GFX.world&&GFX.world.sky)GFX.world.sky.position.copy(GFX.camera.position);
+ const hid=STATE==="race"?hideBlockers():[];
  GFX.renderer.render(GFX.scene,GFX.camera);
+ for(const m of hid)m.visible=true; // 뒤 창에는 뒤차가 보여야 하므로 바로 되돌린다
  if(STATE==="race"||STATE==="paused")renderRear();
+ for(const r of RACE.rs){r.x=r.sx;r.y=r.sy;r.z=r.sz;r.h=r.sh;}
 }
 
 /* ---------- 시작 ---------- */

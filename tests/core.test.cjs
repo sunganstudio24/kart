@@ -3,7 +3,7 @@ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const script=html.split('<script>')[1].split('</script>')[0];new vm.Script(script);
 const source=script.slice(0,script.indexOf('//{TRACKS'));
 let seed=42;const math=Object.create(Math);math.random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
-const a=vm.runInNewContext(source+';({TRACKS,KARTS,CHARS,DIFFS,PHYS,buildTrack,makeRace,makeRacer,stepRace,stepRacer,updateProgress,respawn,collideRacers,botThink,speedOf,CONFIG,KMH,locate,wallOver,avatarSVG,ITEMS,ITEM_CFG,rollItem,itemWeights,useItem,itemHit,boxRows,isleHw,localCoord,moverLat})',{Math:math});
+const a=vm.runInNewContext(source+';({TRACKS,KARTS,CHARS,DIFFS,PHYS,buildTrack,makeRace,makeRacer,stepRace,stepRacer,updateProgress,respawn,collideRacers,botThink,speedOf,CONFIG,KMH,locate,wallOver,avatarSVG,ITEMS,ITEM_CFG,rollItem,itemWeights,useItem,itemHit,boxRows,isleHw,localCoord,moverLat,throwDist})',{Math:math});
 let passed=0;function test(name,fn){fn();passed++;console.log('PASS',name);}
 for(let track=0;track<a.TRACKS.length;track++)for(let laps=1;laps<=3;laps++)test(`ordered checkpoints / reverse / records track=${track} laps=${laps}`,()=>{
  const T=a.buildTrack(a.TRACKS[track]),r=a.makeRacer(T,0,0,0,0,false,0);let t=0;
@@ -108,6 +108,15 @@ test('item boxes: rows on every track, clear of ramps, pads and dividers; two sl
  const R=itemRace(1),r=R.rs[0],b=R.boxes[2];freeze(R);r.x=b.x;r.z=b.z;r.idx=b.i;run(R,.05);assert(b.cd>0&&r.it.rollT>0);run(R,1);assert.equal(r.it.slots.length,1);assert(a.ITEMS[r.it.slots[0]]);
  r.it.slots=['jelly','jelly'];b.cd=0;run(R,1);assert.equal(r.it.slots.length,2);
  r.drifting=true;r.dDir=1;r.slipA=.7;r.vx*=0;put(R.T,r,60,0,35);r.drifting=true;for(let i=0;i<60;i++)a.stepRace(R,1/120,{up:1,drift:1,right:1});assert.equal(r.gauge,0);assert.equal(r.boosts,0);});
+test('aimed items: hold to aim, lock on inside the circle, release to fire',()=>{
+ const press=(R,s)=>{run(R,s,()=>({boost:1}));};
+ let R=itemRace(2),p=R.rs[0],o=R.rs[1];freeze(R);p.it.slots=['rocket'];press(R,.3);assert.equal(p.it.aim,'rocket');assert.equal(p.it.lockTo,o);assert.equal(R.ents.length,0,'fired while holding');press(R,.4);run(R,.02,()=>({boost:0}));assert.equal(R.ents[0].to,o);assert.equal(p.it.slots.length,0);run(R,2,()=>({boost:0}));assert.equal(o.stats.hits||0,1);
+ R=itemRace(1);p=R.rs[0];o=R.rs[1];freeze(R);put(R.T,o,20,0,0);p.it.slots=['rocket'];press(R,.7);run(R,.02,()=>({boost:0}));assert.equal(R.ents[0].to,null,'locked a racer behind');run(R,3,()=>({boost:0}));assert.equal(R.ents.length,0);assert(!o.stats.hits);
+ R=itemRace(1);p=R.rs[0];freeze(R);put(R.T,R.rs[1],20,0,0);p.it.slots=['magnet'];press(R,.7);run(R,.02,()=>({boost:0}));assert.equal(p.it.slots.join(),'magnet','magnet wasted');
+ const at=t=>{const R=itemRace(1),p=R.rs[0];freeze(R);p.it.slots=['bubble'];press(R,t);run(R,.02,()=>({boost:0}));const e=R.ents[0];return Math.hypot(e.x-p.x,e.z-p.z);};assert(at(.9)>at(.1)+15,'holding does not change the distance');
+ assert.equal(a.throwDist(0),a.ITEM_CFG.THROW[0]);assert.equal(a.throwDist(a.ITEM_CFG.THROW_T),a.ITEM_CFG.THROW[1]);
+});
+test('roads leave room to pass: at least 18 m wide everywhere',()=>{for(const t of a.TRACKS)assert(Math.min(...a.buildTrack(t).w)>18,t.id);});
 test('item draw favours the back of the field',()=>{const f=a.itemWeights(1,8),l=a.itemWeights(8,8);assert(f.rocket===0&&f.cloud===0&&f.magnet===0);assert(l.boost>f.boost&&l.shield<f.shield&&l.cloud>0);for(let i=0;i<200;i++)assert(a.ITEMS[a.rollItem(1+i%8,8,i/200)]);assert(a.rollItem(1,1,.5));});
 test('rocket spins the racer ahead, shield blocks it, and safety time follows a hit',()=>{
  let R=itemRace(2),[p,b]=R.rs;freeze(R);p.it.slots=['rocket'];assert(a.useItem(R,p));run(R,1);assert.equal(b.stats.hits,1);assert(b.it.spinT>0||b.it.safeT>0);assert(!a.itemHit(R,b,'spin',p,'rocket'));assert(!(R.rs[2].stats.hits>0));
