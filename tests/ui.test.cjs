@@ -40,8 +40,23 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await page.waitForFunction(()=>RACE.endShown&&document.getElementById('hCenter').textContent==='경기 종료');await state('result');
   assert.equal(await page.textContent('#rRank'),'RETIRE');assert.equal(await page.locator('#rTable tr').count(),9);await state('menu');
   assert.deepEqual(await page.evaluate(()=>[RACE,MESHES.length,TAGS.length,INSTFX.length,GFX.world,PD.scene]),[null,0,0,0,null,null]);console.log('PASS retire, end message, result, automatic return and cleanup');
+  // 봇 고르기 창: 고르면 바로 반영, 왼쪽 카드를 가리지 않음, Esc로 닫고 초점 복귀, 열린 동안 Enter로 출발하지 않음
+  assert.equal(await page.locator('select').count(),0);
+  if(await page.locator('.pslot .ed').count()===0)await page.click('#slotGrid .add');
+  await page.click('.pslot [data-a="edit"][data-f="k"]');const at=await page.evaluate(()=>BOTSEL);await page.click('#bbKarts [data-k="9"]');await page.click('#bbChars [data-c="2"]');await page.click('#bbDiff [data-v="3"]');
+  assert.deepEqual(await page.evaluate(()=>{const b=SEL.slots[BOTSEL];return [b.c,b.k,b.d];}),[2,9,3]);
+  assert(await page.evaluate(()=>[...document.querySelectorAll('.pslot')].every(e=>e.getBoundingClientRect().right<=document.getElementById('botBox').getBoundingClientRect().left+1)));
+  await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>STATE),'menu');await page.keyboard.press('Escape');assert.deepEqual(await page.evaluate(()=>[BOTSEL,+document.activeElement.dataset.i]),[-1,at]);
+  console.log('PASS bot picker: no native selects, live update, cards stay visible, keyboard close');
+  // 아이템전: Ctrl로 사용, X로 교체, HUD 칸 그림, 끝나면 정리
+  await page.click('#optItem [data-v="1"]');await page.click('#goBtn');await state('race');await page.waitForFunction(()=>RACE.started,{},{timeout:15000});
+  await page.evaluate(()=>{for(const b of RACE.boxes)b.cd=99;RACE.rs[0].it.slots=['jelly','shield'];});await page.waitForFunction(()=>document.querySelectorAll('.islot.on').length===2);
+  await page.keyboard.press('x',{delay:80});await page.waitForFunction(()=>RACE.rs[0].it.slots[0]==='shield');await page.keyboard.press('Control',{delay:80});await page.waitForFunction(()=>RACE.rs[0].it.shieldT>0&&RACE.rs[0].it.slots.join()==='jelly');
+  await page.evaluate(()=>{const p=RACE.rs[0];p.it.shieldT=p.it.safeT=0;itemHit(RACE,p,'trap',RACE.rs[1],'bubble');});await page.waitForFunction(()=>document.getElementById('hFx').className==='trap'&&IFX.per[0].trap.visible);
+  await page.evaluate(()=>toMenu());assert.equal(await page.evaluate(()=>IFX),null);await page.click('#optItem [data-v="0"]');
+  console.log('PASS item mode: use, swap, trapped view, cleanup');
   // 반복해도 그래픽 리소스가 쌓이지 않음 (tint: 캐릭터×색 최대 64개까지 재사용하는 기존 캐시)
-  const mem=[];for(let i=0;i<4;i++){await page.evaluate(()=>{CONFIG.flow.RESULT=9;startRace();});await state('race');await page.evaluate(()=>{showResult();});await page.waitForTimeout(150);await page.evaluate(()=>toMenu());await page.waitForTimeout(100);mem.push(await page.evaluate(()=>({...GFX.renderer.info.memory})));}
+  const mem=[];for(let i=0;i<4;i++){await page.evaluate(()=>{CONFIG.flow.RESULT=9;SEL.item=1;startRace();});await state('race');await page.evaluate(()=>{showResult();});await page.waitForTimeout(150);await page.evaluate(()=>toMenu());await page.waitForTimeout(100);mem.push(await page.evaluate(()=>({...GFX.renderer.info.memory})));}
   assert(mem[3].geometries<=mem[1].geometries+2&&mem[3].textures<=mem[0].textures+2,JSON.stringify(mem));console.log('PASS resources stay bounded',JSON.stringify(mem));
   assert.deepEqual(errors,[]);
  }finally{await browser.close();server.close();}

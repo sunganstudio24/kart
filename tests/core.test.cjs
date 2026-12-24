@@ -3,7 +3,7 @@ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const script=html.split('<script>')[1].split('</script>')[0];new vm.Script(script);
 const source=script.slice(0,script.indexOf('//{TRACKS'));
 let seed=42;const math=Object.create(Math);math.random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
-const a=vm.runInNewContext(source+';({TRACKS,KARTS,CHARS,DIFFS,PHYS,buildTrack,makeRace,makeRacer,stepRace,stepRacer,updateProgress,respawn,collideRacers,botThink,speedOf,CONFIG,KMH,locate,wallOver,avatarSVG})',{Math:math});
+const a=vm.runInNewContext(source+';({TRACKS,KARTS,CHARS,DIFFS,PHYS,buildTrack,makeRace,makeRacer,stepRace,stepRacer,updateProgress,respawn,collideRacers,botThink,speedOf,CONFIG,KMH,locate,wallOver,avatarSVG,ITEMS,ITEM_CFG,rollItem,itemWeights,useItem,itemHit,boxRows,isleHw,localCoord,moverLat})',{Math:math});
 let passed=0;function test(name,fn){fn();passed++;console.log('PASS',name);}
 for(let track=0;track<a.TRACKS.length;track++)for(let laps=1;laps<=3;laps++)test(`ordered checkpoints / reverse / records track=${track} laps=${laps}`,()=>{
  const T=a.buildTrack(a.TRACKS[track]),r=a.makeRacer(T,0,0,0,0,false,0);let t=0;
@@ -91,6 +91,35 @@ for(let track=0;track<a.TRACKS.length;track++)test('shortcut track='+track+': wa
  while(!R.over&&n++<120*150){a.stepRace(R,1/120,{});const q=R.rs[0].br;if(q&&!was)used++;was=q;}for(const D of a.DIFFS)D.cut=D._cut;
  assert(R.rs[0].finished);assert.equal(R.rs[0].lapTimes.length,2);assert(used>=2,'used '+used);
 });
+// ---------- 분리대 · 장애물 · 아이템전 ----------
+const put=(T,r,d,lat,v)=>{const i=Math.round(d/T.step)%T.N;r.idx=i;r.br=0;r.x=T.x[i]-T.tz[i]*lat;r.z=T.z[i]+T.tx[i]*lat;r.y=T.y[i];r.h=Math.atan2(T.tx[i],T.tz[i]);r.vx=T.tx[i]*v;r.vz=T.tz[i]*v;};
+for(let track=0;track<a.TRACKS.length;track++)test('divider track='+track+': solid, both lanes open, respawn beside it',()=>{
+ const T=a.buildTrack(a.TRACKS[track]);assert(T.isles.length);for(const q of T.isles){const d=(q.i0+q.i1)/2*T.step;for(let i=q.i0;i<=q.i1;i++){assert(!T.rampOf[i%T.N]&&!T.padOf[i%T.N]);for(const s of [-1,1])assert(T.w[i]/2+s*q.lat-q.hw>6,'lane too narrow');}
+  for(const lat of [-.4,0,.4]){const r=a.makeRacer(T,0,0,0,0,false,0);put(T,r,q.i0*T.step-15,q.lat+lat,34);for(let n=0;n<240;n++){Object.assign(r.inp,{up:1});a.stepRacer(r,1/120,{T,started:true});const [,l]=a.localCoord(T,r.idx,r.x,r.z),hw=a.isleHw(q,r.idx);if(hw>q.hw*.5)assert(Math.abs(l-q.lat)>hw+.2,'inside the divider');}assert(r.idx>q.i0+20,'stuck');}
+  const r=a.makeRacer(T,0,0,0,0,false,0);put(T,r,d,3,0);a.respawn(r,T);assert(Math.abs(a.localCoord(T,r.idx,r.x,r.z)[1]-q.lat)>q.hw+1);}
+});
+test('moving obstacles stay on the road and slow a kart down once',()=>{let n=0;for(let track=0;track<a.TRACKS.length;track++){const T=a.buildTrack(a.TRACKS[track]);for(const m of T.movers){n++;assert(m.amp+m.r<T.w[m.i]/2-.5);assert(T.w[m.i]/2+m.amp-m.r>2.4);
+ const R=a.makeRace(track,3,{kart:0,char:0},0,3);R.started=true;const r=R.rs[0];put(R.T,r,m.d-4,a.moverLat(m,0),30);for(let k=0;k<40;k++)a.stepRace(R,1/120,{up:1});assert.equal(r.stats.movers,1);assert(a.speedOf(r)<25);}}assert(n>=4);});
+const itemRace=(n=3,track=0,mode=0,teams=null)=>{const R=a.makeRace(track,3,{kart:0,char:0,color:0},n,2,mode,{item:true,teams,bots:[]});R.started=true;R.rs.forEach((r,i)=>{put(R.T,r,40+i*12,0,0);r.pathP=r.prog=r.idx/R.T.N;r.prevP=r.pathP;r.nextGate=.25;r.it.useT=0;});return R;};
+const run=(R,s,f=()=>({}))=>{for(let i=0;i<s*120;i++)a.stepRace(R,1/120,f(i));};
+const freeze=R=>{for(const r of R.rs.slice(1)){r.isBot=false;r.autoPilot=false;}};
+test('item boxes: rows on every track, clear of ramps, pads and dividers; two slots; no drift gauge',()=>{
+ for(let track=0;track<a.TRACKS.length;track++){const T=a.buildTrack(a.TRACKS[track]),rows=a.boxRows(T);assert(rows.length>=4,T.def.id+rows.length);for(const i of rows)assert(!T.rampOf[i]&&!T.padOf[i]&&!T.isles.some(q=>i>=q.i0&&i<=q.i1));}
+ const R=itemRace(1),r=R.rs[0],b=R.boxes[2];freeze(R);r.x=b.x;r.z=b.z;r.idx=b.i;run(R,.05);assert(b.cd>0&&r.it.rollT>0);run(R,1);assert.equal(r.it.slots.length,1);assert(a.ITEMS[r.it.slots[0]]);
+ r.it.slots=['jelly','jelly'];b.cd=0;run(R,1);assert.equal(r.it.slots.length,2);
+ r.drifting=true;r.dDir=1;r.slipA=.7;r.vx*=0;put(R.T,r,60,0,35);r.drifting=true;for(let i=0;i<60;i++)a.stepRace(R,1/120,{up:1,drift:1,right:1});assert.equal(r.gauge,0);assert.equal(r.boosts,0);});
+test('item draw favours the back of the field',()=>{const f=a.itemWeights(1,8),l=a.itemWeights(8,8);assert(f.rocket===0&&f.cloud===0&&f.magnet===0);assert(l.boost>f.boost&&l.shield<f.shield&&l.cloud>0);for(let i=0;i<200;i++)assert(a.ITEMS[a.rollItem(1+i%8,8,i/200)]);assert(a.rollItem(1,1,.5));});
+test('rocket spins the racer ahead, shield blocks it, and safety time follows a hit',()=>{
+ let R=itemRace(2),[p,b]=R.rs;freeze(R);p.it.slots=['rocket'];assert(a.useItem(R,p));run(R,1);assert.equal(b.stats.hits,1);assert(b.it.spinT>0||b.it.safeT>0);assert(!a.itemHit(R,b,'spin',p,'rocket'));assert(!(R.rs[2].stats.hits>0));
+ R=itemRace(2);[p,b]=R.rs;freeze(R);b.it.shieldT=3;p.it.slots=['rocket'];a.useItem(R,p);run(R,1);assert(!b.stats.hits);assert(R.ev.some(e=>e.k==='block'));});
+test('bubble traps, mashing frees sooner, control returns afterwards',()=>{const T=(mash)=>{const R=itemRace(1),p=R.rs[0];freeze(R);assert(a.itemHit(R,p,'trap',R.rs[1],'bubble'));let n=0;while(p.it.trapT>0&&n++<600){a.stepRace(R,1/120,{up:1,left:mash&&n%20<10?1:0});assert(a.speedOf(p)<3);}run(R,1,()=>({up:1}));assert(a.speedOf(p)>5);return n/120;};const slow=T(false),fast=T(true);assert(slow>2.2&&fast<slow*.75,slow+' '+fast);});
+test('jelly, magnet, cloud and booster do what they say; team mates are safe',()=>{
+ let R=itemRace(2),[p,b,c]=R.rs;freeze(R);c.it.slots=['jelly'];a.useItem(R,c);const j=R.ents[0];b.x=j.x;b.z=j.z;b.idx=j.i;run(R,.1);assert.equal(b.stats.hits,1);assert.equal(R.ents.length,0);
+ R=itemRace(2);[p,b,c]=R.rs;freeze(R);p.it.slots=['cloud','boost'];a.useItem(R,p);assert(b.it.slowT>0&&c.it.slowT>0&&!(p.it.slowT>0));p.it.useT=0;a.useItem(R,p);assert(p.boostT>1);
+ R=itemRace(2);[p,b,c]=R.rs;freeze(R);p.it.slots=['magnet'];a.useItem(R,p);const to=p.it.magTo;assert(to===b&&p.it.magT>0);run(R,.5);assert(to.it.dragT>0&&a.speedOf(p)>7,'magnet');
+ R=itemRace(2);c=R.rs[2];freeze(R);c.it.slots=['magnet'];assert(!a.useItem(R,c));assert.equal(c.it.slots.length,1);
+ R=itemRace(2,0,1,[0,0,1]);[p,b,c]=R.rs;freeze(R);p.it.slots=['cloud'];a.useItem(R,p);assert(!(b.it.slowT>0)&&c.it.slowT>0);});
+for(let track=0;track<a.TRACKS.length;track++)test('item race track='+track+': eight bots use items and reach the finish',()=>{const R=a.makeRace(track,1,{kart:track,char:0},7,3,0,{item:true});R.rs[0].autoPilot=true;R.rs[0].isBot=true;let n=0;while(!R.over&&n++<120*120)a.stepRace(R,1/120,{});assert(R.over);assert(R.rs.filter(r=>r.finished).length>=5);assert(R.rs.reduce((s,r)=>s+(r.stats.items||0),0)>=8,'items used');assert(R.rs.reduce((s,r)=>s+(r.stats.hits||0),0)>=2);assert(R.ev.length<=80);});
 test('eight original racers: no names, art or model files from another game',()=>{
  assert.equal(a.CHARS.length,8);for(const k of ['name','kind','fur'])assert.equal(new Set(a.CHARS.map(c=>c[k])).size,8,k);
  for(const w of ['\uBC30\uCC0C','\uB2E4\uC624','\uB514\uC9C0\uB2C8','\uC6B0\uB2C8','\uBAA8\uC2A4','\uB9C8\uB9AC\uB4DC','\uC5D0\uB760','\uCF00\uD53C','.glb','GLTFLoader'])assert(!html.includes(w),w);assert(!fs.existsSync(path.join(__dirname,'../models')));
