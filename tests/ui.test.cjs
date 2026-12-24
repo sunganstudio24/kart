@@ -10,9 +10,12 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await page.goto('http://127.0.0.1:'+server.address().port+'/');await page.waitForFunction(()=>document.getElementById('loading').classList.contains('hide')&&CHARS_READY,{},{timeout:30000});
   await page.evaluate(()=>{CONFIG.flow.LOADING=.2;CONFIG.flow.INTRO=.4;}); // 대기 시간만 짧게
   await page.click('#enterBtn');await page.click('#charList [data-c="-1"]');
-  // 랜덤 캐릭터: 대기실에 보인 캐릭터 = 실제, 연속 중복 없음
-  let prev=-1;for(let i=0;i<5;i++){const shown=await page.evaluate(()=>PV.kart.userData.charIdx);await page.click('#goBtn');await state('race');const real=await page.evaluate(()=>RACE.rs[0].char);assert.equal(real,shown);assert.notEqual(real,prev);prev=real;await page.keyboard.press('Escape');await page.click('#pMenu');}
-  console.log('PASS random preview equals raced character across 5 starts, no repeats');
+  // 랜덤 캐릭터: 대기실에서는 누구인지 숨기고, 로딩 화면의 캐릭터 = 실제, 연속 중복 없음
+  let prev=-1;for(let i=0;i<5;i++){
+   const room=await page.evaluate(()=>({key:PV.key,name:document.querySelector('.pslot.me .nm').textContent}));assert.equal(room.key.split(':')[1],'-1');assert.equal(room.name,'랜덤');
+   await page.click('#goBtn');const load=await page.waitForFunction(()=>STATE==='loading'&&LU.list[0].key.startsWith('race:')&&{c:PV.kart.userData.charIdx}).then(h=>h.jsonValue());
+   await state('race');const real=await page.evaluate(()=>RACE.rs[0].char);assert.equal(real,load.c);assert.notEqual(real,prev);prev=real;await page.keyboard.press('Escape');await page.click('#pMenu');}
+  console.log('PASS random character stays hidden in the room, is revealed on loading, no repeats');
   // 입력·일시정지
   for(let i=0;i<6;i++)await page.click('#slotGrid .add');
   await page.click('#goBtn');await page.evaluate(()=>startRace());await state('race');assert.equal(await page.evaluate(()=>RACE.rs.length),8);

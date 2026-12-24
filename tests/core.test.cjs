@@ -52,6 +52,24 @@ for(let kart=0;kart<6;kart++)test('drift entry, deceleration and instant boost f
 test('long drift falls to about 141 km/h and no further',()=>{const d=driftRun(0,4,true);assert(Math.abs(d.at(2.2).v-141)<9,d.at(2.2).v);assert(Math.min(...d.rows.slice(0,480).map(x=>x.v))>138);});
 test('instant boost is ignored after the 0.25 s window',()=>{const T=a.buildTrack(a.TRACKS[0]),r=a.makeRacer(T,0,0,0,0,false,0);r.instWin=.25;r.instCharges=1;r.vz=20;for(let i=0;i<32;i++){r.inp.up=0;a.stepRacer(r,1/120,{T,started:true});}r.inp.up=1;a.stepRacer(r,1/120,{T,started:true});assert.equal(r.stats.insts,0);});
 test('gauge boosters stay within 280-349 km/h and above normal top speed',()=>{for(const k of a.KARTS){const v=k.vmax*k.bPow*a.CONFIG.speed.KMH_PER_MS;assert(v>=280&&v<=349,k.name+v);assert(k.iGain>=35&&k.iGain<=50);}});
+// 점프대 · 착지 드리프트 · 가속 발판 (모래바람 협곡)
+function rampRun(landDrift){
+ const T=a.buildTrack(a.TRACKS[1]),rp=T.ramps[0],r=a.makeRacer(T,0,0,0,0,false,0),i=(rp.i0-20+T.N)%T.N,K=a.KMH;
+ Object.assign(r,{x:T.x[i],z:T.z[i],y:T.y[i],idx:i,h:Math.atan2(T.tx[i],T.tz[i])});r.vx=Math.sin(r.h)*r.k.vmax;r.vz=Math.cos(r.h)*r.k.vmax;
+ const out={};for(let n=0;n<240;n++){const inp={up:1,down:0,left:0,right:0,drift:0,boost:0};if(landDrift&&r.air&&r.airT>0.05){inp.drift=1;inp.right=1;}
+  Object.assign(r.inp,inp);const was=r.air,v0=a.speedOf(r)*K,g0=r.gauge;a.stepRacer(r,1/120,{T,started:true});
+  if(!was&&r.air)out.takeoff=r.idx;if(was&&!r.air){Object.assign(out,{air:r.airT,dist:(r.idx-out.takeoff)*T.step,v0,v1:a.speedOf(r)*K,gain:r.gauge-g0,drifting:r.drifting,dDir:r.dDir});break;}}
+ return out;}
+test('ramp launches the kart and a plain landing keeps its speed',()=>{const o=rampRun(false);assert(o.takeoff!==undefined);assert(o.air>0.3&&o.air<1,`air ${o.air}`);assert(o.dist>10,`dist ${o.dist}`);assert(Math.abs(o.v1-o.v0)<1);assert(!o.drifting);assert.equal(o.gain,0);});
+test('landing drift: drift+direction held in the air turns into a drift, fills gauge, costs speed',()=>{const o=rampRun(true),J=a.CONFIG.jump;assert(o.drifting);assert.equal(o.dDir,1);assert(Math.abs(o.v0-o.v1-J.LAND_LOSS)<1,`${o.v0}->${o.v1}`);assert(Math.abs(o.gain-J.LAND_GAUGE)<0.01);});
+test('boost pad raises top speed for a short time, only when driven over',()=>{
+ const T=a.buildTrack(a.TRACKS[1]),pd=T.pads[0],K=a.KMH;
+ for(const off of [0,8]){const r=a.makeRacer(T,0,0,0,0,false,0),i=(pd.i0-10+T.N)%T.N,nx=-T.tz[i],nz=T.tx[i];
+  Object.assign(r,{x:T.x[i]+nx*(pd.lat+off),z:T.z[i]+nz*(pd.lat+off),y:T.y[i],idx:i,h:Math.atan2(T.tx[i],T.tz[i])});r.vx=Math.sin(r.h)*r.k.vmax;r.vz=Math.cos(r.h)*r.k.vmax;
+  let top=0;for(let n=0;n<120;n++){Object.assign(r.inp,{up:1});a.stepRacer(r,1/120,{T,started:true});top=Math.max(top,a.speedOf(r)*K);}
+  if(off===0)assert(top>a.CONFIG.speed.TOP[0]*1.1,`pad top ${top}`);else assert(top<a.CONFIG.speed.TOP[0]+1,`missed pad top ${top}`);}
+});
+test('respawn clears jump and pad state',()=>{const R=a.makeRace(1,1,{kart:0,char:0},1,2),r=R.rs[0];Object.assign(r,{air:true,vy:3,airDrift:1,rampOn:1,padT:.5});a.respawn(r,R.T);for(const k of ['vy','airDrift','rampOn','padT'])assert.equal(r[k],0,k);assert.equal(r.air,false);});
 console.log(`${passed} regression tests passed`);
 if(process.argv.includes('--simulate')){const rows=[];
  for(let track=0;track<3;track++)for(let diff=0;diff<5;diff++)for(const bots of [1,3,5,7])for(const laps of [1,2,3]){
