@@ -217,7 +217,7 @@ kbd{display:inline-block;min-width:34px;padding:4px 9px;border-radius:8px;backgr
 .lv{display:inline-flex;align-items:center;gap:4px;font-size:14px}.lv i{width:10px;height:10px;border-radius:50%;background:rgba(120,140,175,.4)}.lv i.on{background:#ff4b3e}#tLv{display:block;margin-top:3px;color:var(--ink2)}
 .tabs{display:flex;align-items:center;gap:6px;margin-bottom:8px}.tabs button{padding:6px 18px;border-radius:8px;font-size:16px;color:var(--ink2);background:#e6edf8}.tabs button.on{background:var(--blue2);color:#fff}.tabs small{margin-left:auto;font-size:13px;color:#5d6c8c}
 .pick .chars{grid-template-columns:repeat(9,minmax(0,1fr))}.pick .chip{font-size:13px}.pick .chip .face-svg,.pick .chip .face{width:40px;height:40px}
-.kpick{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}.kpick .karts{grid-template-columns:repeat(3,minmax(0,1fr));align-content:start}.kpick .kchip{padding:6px;font-size:14px}.kpick .stats{gap:2px 8px;font-size:13px;margin:0}.kpick .kdesc{font-size:13px;margin-top:4px}
+.kpick{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}.kpick .karts{grid-template-columns:repeat(4,minmax(0,1fr));align-content:start;gap:6px}.kpick .kchip{padding:5px 6px;font-size:14px;gap:6px;line-height:1.15;border-radius:10px;white-space:nowrap}.kpick .kchip small{font-size:11px}.kpick .stats{gap:2px 8px;font-size:13px;margin:0}.kpick .kdesc{font-size:13px;margin-top:4px}
 .tbig canvas{width:100%;border-radius:10px;display:block}.tbig b{font-family:"Black Han Sans";font-weight:400;font-size:26px;display:block;margin-top:6px}.tbig small{font-size:14px;color:#5d6c8c}.tbig{margin-bottom:8px}
 .rright .tracks{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.rright .tcard{padding:5px;border-radius:10px}.rright .tcard b{font-size:13px;font-weight:400;line-height:1.15}.rright .tcard small{display:none}
 .rright .opts{min-width:0}.rright .modeinfo{margin:2px 0 0;color:#5d6c8c}.rright .modeinfo.bad{color:#c9303d}
@@ -225,7 +225,7 @@ kbd{display:inline-block;min-width:34px;padding:4px 9px;border-radius:8px;backgr
 .rbtn{border:2px solid rgba(255,255,255,.55);color:#fff;padding:9px 16px;border-radius:10px;font-size:15px}.rbtn:hover{background:rgba(255,255,255,.14)}.rbar .go{margin:0 0 0 auto;min-width:min(360px,45vw);padding:10px 18px}
 #menu button:focus-visible,#mainScreen button:focus-visible,#menu select:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 @media (max-width:1000px){.pslot .pc{flex-wrap:wrap;justify-content:center}.pslot select{flex-basis:60px}.pslot .df{width:100%;justify-content:space-between}.pick .chars{grid-template-columns:repeat(5,minmax(0,1fr))}.kpick{grid-template-columns:minmax(0,1fr)}.rhead p{display:none}}
-@media (max-height:760px) and (min-width:1001px){.tbig canvas{width:62%;margin:0 auto}.tbig{text-align:center}}
+@media (max-height:760px) and (min-width:1001px){.tbig{display:grid;grid-template-columns:44% 1fr;gap:12px;align-items:center}.tbig b{margin-top:0}}
 </style>
 </head>
 <body>
@@ -341,11 +341,11 @@ kbd{display:inline-block;min-width:34px;padding:4px 9px;border-radius:8px;backgr
 /* =====================================================================
    CONFIG : 손맛 조정용 수치. 여기 숫자만 바꾸면 게임 전체(봇 포함)에 적용된다.
    속도는 모두 HUD 속도계 기준 km/h, 시간은 초, 각도는 도(°).
-   [ ]로 묶인 값은 카트별: [루키 R1, 썬더 X, 플로우 S, 버스트 V, 그립 K, 제트 Z]
+   [ ]로 묶인 값은 카트별: [루키 R1, 썬더 X, 플로우 S, 로켓 V, 그립 K, 제트 Z, 대시 A, 플래시 Q, 머드 M, 범퍼 B, 팝콘 P, 롱런 L]
    ===================================================================== */
 const CONFIG={
  speed:{
-  TOP:[220,229.5,216.7,218.2,217,217.6], // 일반 최고속
+  TOP:[220,226.5,219,215.5,218,219.5,219.5,218,219.5,220,219.5,217.5], // 일반 최고속
   KMH_PER_MS:5.946,      // 내부 m/s → HUD km/h 환산. TOP을 그대로 두고 이 값을 줄이면 같은 숫자에서 실제로는 더 빨라진다
  },
  drift:{
@@ -369,7 +369,7 @@ const CONFIG={
  inst:{                  // 순간부스터(순부) : 드리프트로 잃은 속도를 되찾는 용도
   WINDOW:0.25,           // 드리프트가 끝난 뒤 입력을 받아주는 시간
   TIME:0.35,             // 지속 시간
-  GAIN:[43,38,42,36,45,48], // 되찾는 속도(최고속까지만)
+  GAIN:[43,38,42,36,45,48, 43,42,42,40,41,38], // 되찾는 속도(최고속까지만)
   GAIN_T:0.3,            // 이 시간 안에 GAIN만큼 회복
   RECOVER_T:0.5,         // 순부가 끝난 뒤 최고속까지 천천히 복귀하는 시간
  },
@@ -380,8 +380,8 @@ const CONFIG={
   RELEASE:36,            // 남은 회전이 이 각도(°) 아래면 키를 놓음
  },
  boost:{                 // 게이지 부스터 (순부와 별개)
-  TOP:[299,312,288,327,291,292], // 부스터 최고속
-  TIME:[3.0,2.9,2.8,3.8,2.9,2.8], // 지속 시간
+  TOP:[299,306,292,313,290,303, 295,299,298,303,311,288], // 부스터 최고속
+  TIME:[3.0,2.9,2.8,2.9,2.9,2.8, 2.8,2.9,2.9,3.0,2.0,4.7], // 지속 시간
   ACCEL:2.6,             // 부스터 중 가속 배율
   DRIFT_LOSS:0.5,        // 부스터 중 드리프트할 때 감속 비율
  },
@@ -422,6 +422,17 @@ const CONFIG={
 };
 
 /* ---------- 트랙 데이터 [x, z, 높이, 폭] (전부 오리지널 코스) ---------- */
+// 모서리 목록 [x, z, 둥글기 반지름, 높이, 폭] → 8m 간격의 점 목록. 출발선은 (0,0)이고 +x 쪽으로 달린다
+function course(cs){
+ const raw=[[0,0,0,(cs[0][4]+cs[cs.length-1][4])/2]],n=cs.length;
+ cs.forEach((c,i)=>{const a=i?cs[i-1]:[0,0],b=i<n-1?cs[i+1]:[0,0];let ux=c[0]-a[0],uz=c[1]-a[1],vx=b[0]-c[0],vz=b[1]-c[1];const lu=Math.hypot(ux,uz),lv=Math.hypot(vx,vz);ux/=lu;uz/=lu;vx/=lv;vz/=lv;
+  const cr=ux*vz-uz*vx,th=Math.atan2(cr,ux*vx+uz*vz),q=Math.sign(cr),t=c[2]*Math.tan(Math.abs(th)/2),px=c[0]-ux*t,pz=c[1]-uz*t,ox=px-uz*q*c[2],oz=pz+ux*q*c[2];
+  for(let k=0;k<=12;k++){const g=th*k/12,dx=px-ox,dz=pz-oz;raw.push([ox+dx*Math.cos(g)-dz*Math.sin(g),oz+dx*Math.sin(g)+dz*Math.cos(g),c[3],c[4]]);}});
+ raw.push(raw[0]);const cum=[0];for(let i=1;i<raw.length;i++)cum.push(cum[i-1]+Math.hypot(raw[i][0]-raw[i-1][0],raw[i][1]-raw[i-1][1]));
+ const L=cum[raw.length-1],N=Math.round(L/8),P=[];let j=0;
+ for(let i=0;i<N;i++){const d=i*L/N;while(cum[j+1]<=d)j++;const f=(d-cum[j])/(cum[j+1]-cum[j]);P.push(raw[j].map((v,k)=>v+(raw[j+1][k]-v)*f));}
+ return P.map((q,i)=>{let h=0;for(let k=-5;k<=5;k++)h+=P[(i+k+N)%N][2]/11;return [q[0],q[1],h,q[3]].map(v=>Math.round(v*10)/10);}); // 높이는 앞뒤로 고르게 이어 준다
+}
 const TRACKS = [
  {id:"village", name:"햇살 마을 한바퀴", sub:"부드러운 코너 · 점프대 · 지름길 · 입문", lv:1, theme:"village",
   // cuts: 지름길. d0/d1 = 갈라지고 합쳐지는 곳(m), la/lb = 그곳에서 길 중앙으로부터 옆으로(도로 폭 대비, +왼쪽), k = 휘는 정도, w = 폭
@@ -440,25 +451,47 @@ const TRACKS = [
   ramps:[{d:52,len:12,h:1.2,sharp:1},{d:730,len:12,h:1.4,sharp:1}],
   pads:[{d:645,len:7,lat:3.2,w:4.5},{d:842,len:7,lat:-3.2,w:4.5}],
   cuts:[{d0:666,d1:873,la:-0.25,lb:-0.25,k:1.1,w:8,rough:0.86}],
-  pts:[[0,0,0,18],[8.1,0,0,18],[16.3,0,0.1,18],[24.4,0,0.2,18],[32.5,0,0.3,18],[40.6,0,0.5,18],[48.8,0,0.6,18],[56.9,0,0.8,18],[65,0,1,18],[73.1,0,1.1,18],[81.3,0,1.3,18],[88.2,-0.8,1.5,16],[94.9,-3.1,1.7,16],[100.8,-6.8,1.9,16],[105.8,-11.8,2,16],[109.5,-17.7,2.2,16],[111.8,-24.3,2.4,16],[112.6,-31.3,2.5,16],[113.4,-38,2.6,15],[115.8,-44.3,2.8,15],[119.7,-49.8,2.9,15],[124.7,-54.2,3,15],[130.7,-57.2,3.1,15],[136.7,-60.3,3.2,15],[141.8,-64.7,3.3,15],[145.6,-70.2,3.3,15],[148,-76.5,3.4,15],[148.9,-83.1,3.5,15],[149.7,-89.8,3.6,15],[152.1,-96.1,3.7,15],[155.9,-101.6,3.9,15],[161,-106,4,15],[167,-109,4.1,15],[173.7,-112.4,4.3,15],[179.3,-117.4,4.5,15],[183.5,-123.6,4.7,15],[186,-130.6,4.9,15],[186.8,-138,5.1,15],[185.7,-145.4,5.3,15],[182.8,-152.3,5.6,15],[178.6,-159.6,5.8,16],[174.4,-166.8,6.1,16],[170.3,-174,6.4,16],[166.1,-181.2,6.6,16],[161.9,-188.4,6.9,16],[157.8,-195.6,7.2,16],[153.6,-202.9,7.4,16],[149.4,-210.1,7.7,16],[145.3,-217.3,7.9,16],[141,-223.3,8.1,16],[135.6,-228.3,8.2,16],[129.3,-232.2,8.4,16],[122.5,-234.8,8.5,16],[115.2,-236,8.5,16],[107.8,-235.7,8.6,16],[100.7,-234.1,8.6,16],[94,-231,8.6,16],[87,-228.3,8.5,15],[79.5,-227.7,8.4,15],[72.2,-229.4,8.3,15],[65.8,-233.1,8.1,15],[60.7,-238.6,8,15],[57.4,-245.4,7.8,15],[56.3,-252.8,7.6,15],[55.5,-259.4,7.4,15],[53.1,-265.7,7.1,15],[49.2,-271.2,6.9,15],[44.2,-275.6,6.7,15],[38.2,-278.7,6.4,15],[31.6,-280.2,6.2,15],[24.9,-280.1,6,15],[18.4,-278.3,5.8,15],[12.5,-275.1,5.7,15],[7.6,-270.5,5.5,15],[2.6,-264.4,5.4,16],[-2.5,-258.4,5.2,16],[-7.6,-252.4,5.1,16],[-12.7,-246.3,5.1,16],[-17.7,-240.3,5,16],[-22.8,-234.2,4.9,16],[-27.9,-228.2,4.9,16],[-32.9,-222.1,4.9,16],[-38,-216.1,4.9,16],[-43.1,-210.1,4.8,16],[-48.2,-204,4.8,16],[-53.2,-198,4.8,16],[-58.3,-191.9,4.8,16],[-63.4,-185.9,4.8,16],[-68.4,-179.8,4.7,16],[-73.5,-173.8,4.6,16],[-78.6,-167.7,4.6,16],[-83.7,-161.7,4.5,16],[-88.7,-155.7,4.4,16],[-93.8,-149.6,4.2,16],[-98.9,-143.6,4.1,16],[-103.9,-137.5,3.9,16],[-109,-131.5,3.7,16],[-114.1,-125.4,3.5,16],[-119.2,-119.4,3.2,16],[-124.2,-113.4,3,16],[-129.3,-107.3,2.7,16],[-134.4,-101.3,2.5,16],[-138.2,-95.6,2.2,16],[-140.9,-89.3,1.9,16],[-142.4,-82.6,1.7,16],[-142.4,-75.7,1.4,16],[-141.2,-68.9,1.1,16],[-138.6,-62.5,0.9,16],[-134.8,-56.8,0.7,16],[-130,-51.9,0.5,16],[-124.1,-46.9,0.3,17],[-118.1,-41.8,0.1,17],[-112.1,-36.8,0,17],[-106.1,-31.8,-0.1,17],[-100.1,-26.8,-0.2,17],[-94.1,-21.8,-0.3,17],[-88.2,-16.7,-0.3,17],[-82.2,-11.7,-0.3,17],[-76.5,-7.6,-0.3,17],[-70.4,-4.3,-0.3,17],[-63.8,-1.9,-0.2,17],[-57,-0.5,-0.2,17],[-50,0,-0.1,17],[-41.7,0,-0.1,18],[-33.3,0,-0.1,18],[-25,0,0,18],[-16.7,0,0,18],[-8.3,0,0,18]]}
+  pts:[[0,0,0,18],[8.1,0,0,18],[16.3,0,0.1,18],[24.4,0,0.2,18],[32.5,0,0.3,18],[40.6,0,0.5,18],[48.8,0,0.6,18],[56.9,0,0.8,18],[65,0,1,18],[73.1,0,1.1,18],[81.3,0,1.3,18],[88.2,-0.8,1.5,16],[94.9,-3.1,1.7,16],[100.8,-6.8,1.9,16],[105.8,-11.8,2,16],[109.5,-17.7,2.2,16],[111.8,-24.3,2.4,16],[112.6,-31.3,2.5,16],[113.4,-38,2.6,15],[115.8,-44.3,2.8,15],[119.7,-49.8,2.9,15],[124.7,-54.2,3,15],[130.7,-57.2,3.1,15],[136.7,-60.3,3.2,15],[141.8,-64.7,3.3,15],[145.6,-70.2,3.3,15],[148,-76.5,3.4,15],[148.9,-83.1,3.5,15],[149.7,-89.8,3.6,15],[152.1,-96.1,3.7,15],[155.9,-101.6,3.9,15],[161,-106,4,15],[167,-109,4.1,15],[173.7,-112.4,4.3,15],[179.3,-117.4,4.5,15],[183.5,-123.6,4.7,15],[186,-130.6,4.9,15],[186.8,-138,5.1,15],[185.7,-145.4,5.3,15],[182.8,-152.3,5.6,15],[178.6,-159.6,5.8,16],[174.4,-166.8,6.1,16],[170.3,-174,6.4,16],[166.1,-181.2,6.6,16],[161.9,-188.4,6.9,16],[157.8,-195.6,7.2,16],[153.6,-202.9,7.4,16],[149.4,-210.1,7.7,16],[145.3,-217.3,7.9,16],[141,-223.3,8.1,16],[135.6,-228.3,8.2,16],[129.3,-232.2,8.4,16],[122.5,-234.8,8.5,16],[115.2,-236,8.5,16],[107.8,-235.7,8.6,16],[100.7,-234.1,8.6,16],[94,-231,8.6,16],[87,-228.3,8.5,15],[79.5,-227.7,8.4,15],[72.2,-229.4,8.3,15],[65.8,-233.1,8.1,15],[60.7,-238.6,8,15],[57.4,-245.4,7.8,15],[56.3,-252.8,7.6,15],[55.5,-259.4,7.4,15],[53.1,-265.7,7.1,15],[49.2,-271.2,6.9,15],[44.2,-275.6,6.7,15],[38.2,-278.7,6.4,15],[31.6,-280.2,6.2,15],[24.9,-280.1,6,15],[18.4,-278.3,5.8,15],[12.5,-275.1,5.7,15],[7.6,-270.5,5.5,15],[2.6,-264.4,5.4,16],[-2.5,-258.4,5.2,16],[-7.6,-252.4,5.1,16],[-12.7,-246.3,5.1,16],[-17.7,-240.3,5,16],[-22.8,-234.2,4.9,16],[-27.9,-228.2,4.9,16],[-32.9,-222.1,4.9,16],[-38,-216.1,4.9,16],[-43.1,-210.1,4.8,16],[-48.2,-204,4.8,16],[-53.2,-198,4.8,16],[-58.3,-191.9,4.8,16],[-63.4,-185.9,4.8,16],[-68.4,-179.8,4.7,16],[-73.5,-173.8,4.6,16],[-78.6,-167.7,4.6,16],[-83.7,-161.7,4.5,16],[-88.7,-155.7,4.4,16],[-93.8,-149.6,4.2,16],[-98.9,-143.6,4.1,16],[-103.9,-137.5,3.9,16],[-109,-131.5,3.7,16],[-114.1,-125.4,3.5,16],[-119.2,-119.4,3.2,16],[-124.2,-113.4,3,16],[-129.3,-107.3,2.7,16],[-134.4,-101.3,2.5,16],[-138.2,-95.6,2.2,16],[-140.9,-89.3,1.9,16],[-142.4,-82.6,1.7,16],[-142.4,-75.7,1.4,16],[-141.2,-68.9,1.1,16],[-138.6,-62.5,0.9,16],[-134.8,-56.8,0.7,16],[-130,-51.9,0.5,16],[-124.1,-46.9,0.3,17],[-118.1,-41.8,0.1,17],[-112.1,-36.8,0,17],[-106.1,-31.8,-0.1,17],[-100.1,-26.8,-0.2,17],[-94.1,-21.8,-0.3,17],[-88.2,-16.7,-0.3,17],[-82.2,-11.7,-0.3,17],[-76.5,-7.6,-0.3,17],[-70.4,-4.3,-0.3,17],[-63.8,-1.9,-0.2,17],[-57,-0.5,-0.2,17],[-50,0,-0.1,17],[-41.7,0,-0.1,18],[-33.3,0,-0.1,18],[-25,0,0,18],[-16.7,0,0,18],[-8.3,0,0,18]]},
+ {id:"beach", name:"파도 해안길", sub:"크고 시원한 커브 · 바다 전망 · 지름길", lv:2, theme:"beach",
+  ramps:[{d:252,len:12,h:1.1},{d:752,len:12,h:1.3}],
+  pads:[{d:80,len:7,lat:0,w:6},{d:600,len:7,lat:-3,w:5},{d:1165,len:7,lat:3,w:5}],
+  cuts:[{d0:440,d1:665,la:.25,lb:.25,k:1.1,w:8.5,rough:.92}],
+  pts:course([[190,0,62,1,19],[215,170,58,2,18],[85,190,48,2,17],[70,300,52,1.5,17],[-85,320,62,1,18],[-190,195,60,2,18],[-140,110,48,2.5,17],[-205,0,38,.6,18]])},
+ {id:"city", name:"별빛 도심", sub:"직각 코너 연속 · 네온 야경 · 지름길", lv:3, theme:"city",
+  ramps:[{d:405,len:12,h:1.2},{d:912,len:12,h:1.2,sharp:1}],
+  pads:[{d:70,len:7,lat:0,w:6},{d:540,len:7,lat:3,w:5},{d:1250,len:7,lat:-3,w:5}],
+  cuts:[{d0:190,d1:350,la:.25,lb:.25,k:1.1,w:8.5,rough:.94}],
+  pts:course([[170,0,30,.5,17],[170,-105,30,1.5,16],[275,-105,30,2,16],[275,-250,34,3,16],[115,-250,30,3,16],[115,-175,28,3,15],[15,-175,28,3,15],[15,-275,30,2.5,16],[-120,-275,34,2,16],[-120,-110,30,1,16],[-200,-110,30,1,16],[-200,0,32,.5,17]])},
+ {id:"volcano", name:"불꽃 화산", sub:"좁은 길 · 연속 헤어핀 · 용암 · 최고급", lv:5, theme:"volcano",
+  ramps:[{d:488,len:12,h:1.3},{d:1064,len:12,h:1.3,sharp:1}],
+  pads:[{d:80,len:7,lat:0,w:5},{d:300,len:7,lat:0,w:5},{d:1322,len:7,lat:2.8,w:4.5}],
+  cuts:[{d0:930,d1:1188,la:-.25,lb:-.25,k:1.1,w:8,rough:.85}],
+  pts:course([[180,0,32,.5,16],[180,82,30,2,15],[45,82,29,3.5,15],[45,150,29,4.5,15],[215,150,32,6,15],[250,262,36,8,15],[110,262,36,9,15],[60,335,34,8.5,15],[-70,310,40,7,15],[-95,190,34,5,15],[-35,130,26,3.5,14],[-110,75,30,2,14],[-205,95,34,1.5,15],[-205,0,32,.6,16]])}
 ];
 
 function kartTune(i){const C=CONFIG;return {vmax:C.speed.TOP[i]/C.speed.KMH_PER_MS,bPow:C.boost.TOP[i]/C.speed.TOP[i],bDur:C.boost.TIME[i],iGain:C.inst.GAIN[i]};}
-/* ---------- 카트 6종 (오리지널) : 수치는 내부 물리값 ---------- */
-// vmax 최고속(m/s) acc 가속 turn 조향 charge 게이지충전 bDur 부스터지속 bPow 부스터출력(최고속 배율) iGain 순부 회복량(km/h) keep 드리프트탄력(감속↓) mass 무게
+/* ---------- 카트 12종 (오리지널) : 수치는 내부 물리값 ---------- */
+// vmax 최고속(m/s) acc 가속 turn 조향 charge 게이지충전 bDur 부스터지속 bPow 부스터출력(최고속 배율) iGain 순부 회복량(km/h) keep 드리프트탄력(감속↓) mass 무게(클수록 부딪혀도 덜 밀림)
+// start 출발 부스터 지속 배율  rough 거친 길·착지에서 손해 보는 정도(작을수록 덜 느려짐). 적지 않으면 1
 // vmax·bPow·bDur·iGain은 위 CONFIG에서 온다
 const KARTS = [
  {name:"루키 R1", ...kartTune(0),  type:"밸런스형",  color:"#ff5a4f", acc:17.0, turn:1.00, charge:1.00, keep:1.00, mass:1.00},
  {name:"썬더 X", ...kartTune(1),   type:"최고속형",  color:"#ffc531", acc:14.5, turn:0.94, charge:0.86, keep:0.96, mass:1.08},
  {name:"플로우 S", ...kartTune(2), type:"게이지형",  color:"#2fc3ff", acc:16.5, turn:1.05, charge:1.24, keep:1.05, mass:0.95},
- {name:"버스트 V", ...kartTune(3), type:"부스터형",  color:"#b46bff", acc:16.0, turn:0.98, charge:1.0, keep:0.98, mass:1.02},
+ {name:"로켓 V", ...kartTune(3), type:"부스터형",  color:"#b46bff", acc:16.0, turn:0.98, charge:1.0, keep:0.98, mass:1.02},
  {name:"그립 K", ...kartTune(4),   type:"코너형",    color:"#3fd38b", acc:18.4, turn:1.12, charge:1.06, keep:1.18, mass:0.96},
- {name:"제트 Z", ...kartTune(5),   type:"순부형",    color:"#ff7fbf", acc:16.8, turn:1.02, charge:0.95, keep:1.02, mass:0.98}
+ {name:"제트 Z", ...kartTune(5),   type:"순부형",    color:"#ff7fbf", acc:16.8, turn:1.02, charge:0.95, keep:1.02, mass:0.98},
+ {name:"대시 A", ...kartTune(6),   type:"가속형",    color:"#ff8a2b", acc:23.0, turn:1.02, charge:0.95, keep:1.00, mass:0.93},
+ {name:"플래시 Q", ...kartTune(7), type:"출발형",    color:"#a6d930", acc:17.2, turn:1.01, charge:1.00, keep:1.00, mass:0.96, start:1.9},
+ {name:"머드 M", ...kartTune(8),   type:"험로형",    color:"#b5793f", acc:17.0, turn:1.00, charge:1.00, keep:1.02, mass:1.12, rough:0.2},
+ {name:"범퍼 B", ...kartTune(9),   type:"몸싸움형",  color:"#4a63ff", acc:15.4, turn:0.97, charge:0.98, keep:1.00, mass:1.60},
+ {name:"팝콘 P", ...kartTune(10),  type:"연타형",    color:"#fff0d2", acc:16.6, turn:1.03, charge:1.60, keep:1.02, mass:0.92},
+ {name:"롱런 L", ...kartTune(11),  type:"장거리형",  color:"#17b8a6", acc:15.8, turn:0.98, charge:0.80, keep:0.99, mass:1.06}
 ];
 // 메뉴용 1~10 등급
 function kartGrades(k){
  const g=(v,a,b)=>Math.max(1,Math.min(10,Math.round(1+9*(v-a)/(b-a))));
- return [["최고속도",g(k.vmax,35.6,38.8)],["가속",g(k.acc,14,18.6)],["코너링",g(k.turn*0.6+k.keep*0.4,0.93,1.13)],["게이지 충전",g(k.charge,0.84,1.26)],["부스터",g(k.bDur*k.bPow,3.5,5.8)],["순간부스터",g(k.iGain,34,51)]];
+ return [["최고속도",g(k.vmax,35.6,38.8)],["가속",g(k.acc,14,23)],["코너링",g(k.turn*0.6+k.keep*0.4,0.93,1.13)],["게이지 충전",g(k.charge,0.74,1.62)],["부스터",g(k.bDur*k.bPow,2.5,6.3)],["순간부스터",g(k.iGain,34,51)]];
 }
 
 /* ---------- 레이서 8명 (이 게임을 위해 새로 만든 캐릭터, 외형만 다름) ----------
@@ -819,7 +852,7 @@ function land(r){
  r.air=false; r.vy=0; r.fx.land=hard; r.bump=0.25*hard;
  if(r.airDrift&&r.inp.drift&&!r.drifting){
   const s=r.airDrift; let spd=Math.hypot(r.vx,r.vz), course=Math.atan2(r.vx,r.vz);
-  spd=Math.max(Math.min(spd,CONFIG.drift.MIN_KMH/KMH),spd-J.LAND_LOSS/KMH);
+  spd=Math.max(Math.min(spd,CONFIG.drift.MIN_KMH/KMH),spd-J.LAND_LOSS*(r.k.rough??1)/KMH);
   course-=s*J.LAND_TURN*DEG;
   r.vx=Math.sin(course)*spd; r.vz=Math.cos(course)*spd;
   r.drifting=true; r.dDir=s; r.driftT=CONFIG.drift.ENTRY_T; r.entry=false; r.instRec=0;
@@ -846,7 +879,7 @@ function vmaxEff(r,ctx){
  if(r.boostT>0) v=k.vmax*k.bPow;
  else if(r.startBoostT>0||r.padT>0) v=k.vmax*Math.max(r.startBoostT>0?1.22:0,r.padT>0?CONFIG.jump.PAD_POW:0);
  if(r.isBot||r.autoPilot) v*=DIFFS[r.diff].speed;
- if(r.br&&!powered(r)) v*=ctx.T.cuts[r.br-1].rough; // 지름길은 바닥이 거칠다
+ if(r.br&&!powered(r)) v*=1-(1-ctx.T.cuts[r.br-1].rough)*(k.rough??1); // 지름길은 바닥이 거칠다
  if(r.finished) v*=CONFIG.flow.FINISH_SPEED; // 완주한 카트는 서행
  return v*(1+(r.catchup||0));
 }
@@ -1054,7 +1087,7 @@ function stepRace(R,dt,playerInput){
    else { if(playerInput.up&&!r.prevInp.up){ if(R.countdown<=0.25&&R.countdown>0&&!r.sbTried) r.sbOk=true; r.sbTried=true; } r.prevInp.up=playerInput.up; }
   }
   if(R.countdown<=0){ R.started=true; R.goFlash=1;
-   for(const r of rs){ r.lapStart=0; if(r.sbOk){ r.startBoostT=PHYS.START_T; r.fx.start=1; } } }
+   for(const r of rs){ r.lapStart=0; if(r.sbOk){ r.startBoostT=PHYS.START_T*(r.k.start||1); r.fx.start=1; } } }
   return;
  }
  R.t+=dt;
@@ -1089,7 +1122,14 @@ const THEMES={
  desert:{sky:[0xf3a65a,0xffe2b0],fog:0xf6d6a8,fogN:150,fogF:700,ground:[0xe8c07a,0xd9a862],shoulder:0xb88a52,amp:7,
   sun:0xffe0b0,hemi:[0xffe9c8,0xb07a40],road:"#6a5e57",dirt:"#c9975a",wall:["#ffe1a6","#d4553a"],decor:"desert",mount:0xc98a5a},
  snow:{sky:[0x4f6fb8,0xf2c7d6],fog:0xdde3f2,fogN:120,fogF:560,ground:[0xf4f8ff,0xdfe8f6],shoulder:0xc9d3e4,amp:10,
-  sun:0xffe2d0,hemi:[0xe6efff,0x8c9ab8],road:"#4d5466",dirt:"#cfd9ea",wall:["#ffffff","#e2384d"],decor:"snow",mount:0xb8c4dc}
+  sun:0xffe2d0,hemi:[0xe6efff,0x8c9ab8],road:"#4d5466",dirt:"#cfd9ea",wall:["#ffffff","#e2384d"],decor:"snow",mount:0xb8c4dc},
+ // sink = 길에서 먼 땅이 내려가는 깊이, pool = 그 아래를 채우는 바다·용암 {y 높이, c 색, glow 스스로 빛남}
+ beach:{sky:[0x1f8fe8,0xc9f2ff],fog:0xcdf0fb,fogN:180,fogF:760,ground:[0xf6e2ae,0xeed194],shoulder:0xd9bd84,amp:1.5,sink:6,pool:{y:-3,c:0x1fb4cf},
+  sun:0xfff6de,hemi:[0xe4f8ff,0xb9a878],road:"#66707c",dirt:"#e3c488",wall:["#ffffff","#12b3b8"],decor:"beach",mount:0x7fc4c9},
+ city:{sky:[0x0b1034,0x6a3f8f],fog:0x3a2f66,fogN:140,fogF:640,ground:[0x3a4160,0x333a58],shoulder:0x596287,amp:1,
+  sun:0xb9c6ff,hemi:[0xaab4ff,0x54508a],road:"#454b60",dirt:"#7a6f8f",wall:["#f4f7ff","#ff3fa4"],decor:"city",mount:0x2a2756},
+ volcano:{sky:[0x3a1420,0xf07a3a],fog:0x8a4636,fogN:130,fogF:600,ground:[0x5b4a4a,0x463a3e],shoulder:0x6e5a54,amp:2,sink:7,shore:26,pool:{y:-1.6,c:0xff6a1a,glow:1},
+  sun:0xffd2a8,hemi:[0xffc7a0,0x7a4a44],road:"#57505a",dirt:"#94705c",wall:["#ffe9c9","#c9281e"],decor:"volcano",mount:0x5a2f30}
 };
 
 const GFX={renderer:null,scene:null,camera:null,world:null,sun:null,hemi:null,clock:0};
@@ -1214,9 +1254,9 @@ function buildWorld(T){
   let e=Math.sqrt(b),half=T.w[bi]/2,y=T.y[bi];
   for(const C of T.cuts){let q=1e18,qi=0;for(let i=0;i<C.N;i+=2){const dx=x-C.x[i],dz=z-C.z[i],d=dx*dx+dz*dz;if(d<q){q=d;qi=i;}}q=Math.sqrt(q);if(q-C.w[0]/2<e-half){e=q;half=C.w[0]/2;y=C.y[qi];}}
   return [e,bi,half,y];}; // [가까운 길까지 거리, 큰길 번호, 그 길의 반폭, 그 길의 높이]
- const far=(x,z)=>noise2(x,z)*th.amp+ (th.decor==="snow"?Math.max(0,noise2(x*0.6+50,z*0.6))*th.amp*1.4:0);
+ const far=(x,z)=>noise2(x,z)*th.amp-(th.sink||0)+ (th.decor==="snow"?Math.max(0,noise2(x*0.6+50,z*0.6))*th.amp*1.4:0);
  const terrainH=(x,z)=>{const [d,,edge,y]=nearInfo(x,z),ry=y-0.9;
-  if(d<edge+3)return ry; const t=Math.min(1,(d-edge-3)/45),s=t*t*(3-2*t);return ry*(1-s)+(far(x,z)-1)*s;};
+  if(d<edge+3)return ry; const t=Math.min(1,(d-edge-3)/(th.shore||45)),s=t*t*(3-2*t);return ry*(1-s)+(far(x,z)-1)*s;};
  GFX.world.terrainH=terrainH;
  const W=(maxX-minX)+M*2,D=(maxZ-minZ)+M*2,cell=4,nx=Math.ceil(W/cell),nz=Math.ceil(D/cell);
  const tg=new THREE.PlaneGeometry(W,D,nx,nz); tg.rotateX(-Math.PI/2); tg.translate(cx,0,cz);
@@ -1230,6 +1270,8 @@ function buildWorld(T){
  tg.setAttribute("color",new THREE.Float32BufferAttribute(tcol,3)); tg.computeVertexNormals();
  const terrain=new THREE.Mesh(tg,new THREE.MeshLambertMaterial({vertexColors:true}));
  terrain.receiveShadow=true; G.add(terrain);
+
+ if(th.pool){const q=th.pool,m=new THREE.Mesh(new THREE.PlaneGeometry(W+1600,D+1600),q.glow?new THREE.MeshBasicMaterial({color:q.c}):new THREE.MeshPhongMaterial({color:q.c,shininess:90}));m.rotation.x=-Math.PI/2;m.position.set(cx,q.y,cz);G.add(m);}
 
  // 도로
  const rp=[],ruv=[],ri=[]; let dist=0;
@@ -1392,6 +1434,32 @@ function buildDecor(T,th,G,terrainH,nearInfo){
   const mm=inst(mg,L(0xc76a3e),mesas,s=>0.8+s*1.2,false);
   const palms=tryPlace(30,6,60); const pt=new THREE.CylinderGeometry(0.25,0.4,6,6);pt.translate(0,3,0); const pl=new THREE.ConeGeometry(3,1.2,7);pl.translate(0,6.2,0);
   inst(pt,L(0x9a6a3a),palms,s=>0.8+s*0.4);inst(pl,L(0x58b04a),palms,s=>0.8+s*0.4);
+ } else if(deco==="beach"){
+  const land=l=>l.filter(p=>p[1]>-2.4),sea=l=>l.filter(p=>p[1]<-4).map(p=>[p[0],th.pool.y,p[2],p[3]]);
+  const palms=land(tryPlace(170,5,45)),pt=new THREE.CylinderGeometry(0.22,0.4,7,7);pt.translate(0,3.5,0);inst(pt,L(0xa8763f),palms,s=>0.8+s*0.5);
+  for(let k=0;k<6;k++){const lf=new THREE.ConeGeometry(0.8,3.6,4);lf.scale(0.14,1,1);lf.translate(0,1.8,0);lf.rotateZ(-Math.PI/2-(k%2?0.5:0.15));lf.translate(0,7,0);lf.rotateY(k*Math.PI/3);inst(lf,L([0x3fae54,0x4fc264,0x36994a][k%3]),palms,s=>0.8+s*0.5);}
+  const um=land(tryPlace(70,4,26)),pole=new THREE.CylinderGeometry(0.08,0.08,3,6);pole.translate(0,1.5,0);const cap=new THREE.ConeGeometry(2,1,8);cap.translate(0,3.2,0);const mat=new THREE.BoxGeometry(1.3,0.12,2.6);mat.translate(2,0.12,0);
+  inst(pole,L(0xffffff),um,()=>1);const uc=inst(cap,L(0xffffff),um,()=>1),mc=inst(mat,L(0xffffff),um,()=>1,false),cs=[0xff5a6e,0xffc93c,0x3fa7ff,0xff8f3a,0xffffff];um.forEach((p,i)=>{uc.setColorAt(i,new THREE.Color(cs[Math.floor(p[3]*5)]));mc.setColorAt(i,new THREE.Color(cs[Math.floor(p[3]*50)%5]));});
+  const huts=land(tryPlace(16,10,34)),hb=new THREE.BoxGeometry(5,3.4,4);hb.translate(0,1.7,0);const hr=new THREE.ConeGeometry(4.6,2.4,4);hr.rotateY(Math.PI/4);hr.translate(0,4.6,0);inst(hb,L(0xfff3df),huts,()=>1);const hm=inst(hr,L(0xffffff),huts,()=>1);huts.forEach((p,i)=>hm.setColorAt(i,new THREE.Color([0xff7d5a,0x2fb5b0,0xffc14a][i%3])));
+  const boats=sea(tryPlace(60,60,230)).slice(0,34),bh=new THREE.SphereGeometry(1.6,10,6,0,Math.PI*2,Math.PI/2,Math.PI/2);bh.scale(1,0.7,2.2);bh.translate(0,0.8,0);const sl=new THREE.ConeGeometry(2,7,3);sl.scale(0.12,1,1);sl.translate(0,5,0);inst(bh,L(0xffffff),boats,s=>1+s*0.6,false);const sm=inst(sl,L(0xffffff),boats,s=>1+s*0.6,false);boats.forEach((p,i)=>sm.setColorAt(i,new THREE.Color([0xffffff,0xff6b6b,0xffd34f][i%3])));
+ } else if(deco==="city"){
+  // 창문 불빛 무늬: 벽 색과 불 켜진 창
+  const win=()=>{const c=document.createElement("canvas");c.width=c.height=128;const g=c.getContext("2d");g.fillStyle="#20264a";g.fillRect(0,0,128,128);for(let y=0;y<8;y++)for(let x=0;x<8;x++){const r=rnd();g.fillStyle=r<0.45?"#2d3560":r<0.75?"#ffd98a":r<0.9?"#8fe3ff":"#ff9ad8";g.fillRect(x*16+4,y*16+4,8,9);}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,2);return t;};
+  const wm=new THREE.MeshBasicMaterial({map:win()}),roof=L(0x2b3159),neon=["#ff3fa4","#2fe6ff","#ffd23f","#9b6bff"];
+  for(const [n,a,b,w,h] of [[90,13,60,11,18],[60,24,120,13,32],[40,50,190,16,52]]){const list=tryPlace(n,a,b).map(p=>[p[0],Math.max(-1,p[1]-0.5),p[2],p[3]]),g=new THREE.BoxGeometry(w,h,w);g.translate(0,h/2,0);const o=inst(g,[wm,wm,roof,roof,wm,wm],list,s=>0.75+s*0.4,false);list.forEach((p,i)=>o.setColorAt(i,new THREE.Color().setHSL(0.6+p[3]*0.25,0.35,0.78)));
+   const e=new THREE.BoxGeometry(w+0.5,0.5,w+0.5);e.translate(0,h,0);const m=inst(e,new THREE.MeshBasicMaterial({color:0xffffff}),list,s=>0.75+s*0.4,false);list.forEach((p,i)=>m.setColorAt(i,new THREE.Color(neon[Math.floor(p[3]*4)])));}
+  // 가로등: 길을 따라 양쪽 번갈아
+  const lamps=[];for(let i=8,k=0;i<T.N;i+=16,k++){const q=k%2?1:-1,o=(T.w[i]/2+1.6)*q,x=T.x[i]-T.tz[i]*o,z=T.z[i]+T.tx[i]*o,[d,,e]=nearInfo(x,z);if(d>e+0.8)lamps.push([x,T.y[i]-0.9,z,0]);}
+  const lp=new THREE.CylinderGeometry(0.12,0.18,7,6);lp.translate(0,3.5,0);const lb=new THREE.SphereGeometry(0.5,10,8);lb.translate(0,7.2,0);inst(lp,L(0x9aa3c8),lamps,()=>1,false);inst(lb,new THREE.MeshBasicMaterial({color:0xfff0b8}),lamps,()=>1,false);
+  const trees=tryPlace(120,4,30),tk=new THREE.CylinderGeometry(0.25,0.35,2,6);tk.translate(0,1,0);const cr=new THREE.SphereGeometry(1.5,8,7);cr.translate(0,3,0);inst(tk,L(0x6a4a45),trees,s=>0.8+s*0.6,false);inst(cr,L(0x3f9a86),trees,s=>0.8+s*0.6,false);
+  const st=[];for(let i=0;i<500;i++){const a=rnd()*6.283,h=0.12+rnd()*0.85,c=Math.sqrt(1-h*h);st.push(GFX.world.center[0]+Math.cos(a)*c*1150,h*1150,GFX.world.center[1]+Math.sin(a)*c*1150);}const sg=new THREE.BufferGeometry();sg.setAttribute("position",new THREE.Float32BufferAttribute(st,3));G.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:2.4,sizeAttenuation:false,fog:false})));
+ } else if(deco==="volcano"){
+  const dry=l=>l.filter(p=>p[1]>-1.2);
+  const rocks=dry(tryPlace(260,3,60)),rg=new THREE.DodecahedronGeometry(1.8,0);rg.translate(0,0.6,0);const rm=inst(rg,L(0xffffff),rocks,s=>0.4+s*1.5);rocks.forEach((p,i)=>rm.setColorAt(i,new THREE.Color().setHSL(0.02,0.12,0.2+p[3]*0.14)));
+  const sp=dry(tryPlace(110,8,60)),cg=new THREE.ConeGeometry(1.7,8,5);cg.translate(0,3.6,0);inst(cg,L(0x4a3a40),sp,s=>0.6+s*1.1);const tip=new THREE.ConeGeometry(0.62,2.9,5);tip.translate(0,6.2,0);inst(tip,new THREE.MeshBasicMaterial({color:0xff8a2a}),sp,s=>0.6+s*1.1,false);
+  const dead=dry(tryPlace(90,5,45)),tk=new THREE.CylinderGeometry(0.12,0.35,4.6,5);tk.translate(0,2.3,0);const b1=new THREE.CylinderGeometry(0.07,0.14,2.4,4);b1.rotateZ(0.9);b1.translate(-0.9,3.4,0);const b2=new THREE.CylinderGeometry(0.07,0.14,2,4);b2.rotateZ(-0.8);b2.translate(0.75,3.9,0);for(const g of [tk,b1,b2])inst(g,L(0x2f2629),dead,s=>0.8+s*0.6);
+  const vol=tryPlace(9,110,260),vg=new THREE.CylinderGeometry(12,58,70,9);vg.translate(0,28,0);inst(vg,L(0x4b3237),vol,s=>0.7+s*0.7,false);const top=new THREE.CylinderGeometry(10.5,12.5,3,9);top.translate(0,63.5,0);inst(top,new THREE.MeshBasicMaterial({color:0xffa030}),vol,s=>0.7+s*0.7,false);
+  const smoke=new THREE.SphereGeometry(9,8,6);for(let k=0;k<3;k++){const g=smoke.clone();g.scale(1+k*0.35,0.8+k*0.2,1+k*0.35);g.translate(k*7,74+k*13,k*3);inst(g,L([0x6d5557,0x7d6365,0x8d7274][k]),vol,s=>0.7+s*0.7,false);}
  } else {
   const pines=tryPlace(300,9,150);
   const tr=new THREE.CylinderGeometry(0.3,0.4,1.6,6);tr.translate(0,0.8,0);
@@ -1513,7 +1581,7 @@ function buildKartBody(kartIdx,M){
   seat(); const e=add(ball(0.5),dark,0,0.62,-1.0);e.scale.set(0.95,0.5,0.75);
   add(new THREE.TorusGeometry(0.74,0.07,8,26,Math.PI),main,0,0.72,-1.25); for(const q of [-0.26,0.26])pipe(q,0.6,-1.38,0.11,0.36); return wheels(0.86,0.95,0.92,-0.95,[1,0.98],[1.1,1.08]);
  }
- if(kartIdx===3){ // 버스트 V (부스터형): 커다란 분사통 2개 + V자 날개
+ if(kartIdx===3){ // 로켓 V (부스터형): 커다란 분사통 2개 + V자 날개
   add(B(1.5,0.22,2.4),dark,0,0.36,0); add(wedge(1.3,0.46,2.1,0.55,0.18),main,0,0.64,0.25); add(B(0.46,0.18,0.55),dark,0,0.84,0.72); add(B(0.5,0.06,0.6),light,0,0.94,0.7);
   add(B(1.5,0.18,0.3),accent,0,0.5,1.36);
   for(const q of [-1,1]){rot(add(B(0.34,0.44,0.95),main,q*0.8,0.6,-0.2),0,q*0.12);add(B(0.26,0.3,0.06),dark,q*0.76,0.62,0.3);
@@ -1536,6 +1604,54 @@ function buildKartBody(kartIdx,M){
    rot(add(B(0.07,0.75,0.5),accent,q*0.6,1.22,-1.22),-0.25,0,-q*0.3);}
   seat(); rot(add(cyl(0.42,0.36,0.75,20),light,0,0.72,-1.15),Math.PI/2); add(new THREE.TorusGeometry(0.38,0.06,8,22),accent,0,0.72,-1.52);
   for(const q of [-0.15,0.15])pipe(q,0.72,-1.5,0.12,0.3,1.3); return wheels(0.86,0.95,0.92,-0.95,[0.9,1],[1.05,1.1]);
+ }
+ const ball=(r,a=18,b=12)=>new THREE.SphereGeometry(r,a,b),ring=(r,t,arc=Math.PI*2)=>new THREE.TorusGeometry(r,t,8,24,arc),H=Math.PI/2;
+ if(kartIdx===6){ // 대시 A (가속형): 가늘고 긴 앞머리 + 드러난 엔진 + 커다란 뒷바퀴
+  add(B(0.95,0.18,3.2),dark,0,0.36,0.25); add(wedge(0.8,0.38,2.7,0.42,0.16),main,0,0.6,0.55); add(wedge(0.2,0.39,2.7,0.8,0.16),light,0,0.606,0.56);
+  add(B(1.5,0.05,0.34),accent,0,0.42,1.86); rot(add(cyl(0.05,0.05,1.35,8),light,0,0.34,1.38),0,0,H);
+  seat(); add(B(0.72,0.5,0.8),dark,0,0.7,-1.05); for(const q of [-1,1])for(let i=0;i<4;i++)rot(add(cyl(0.05,0.05,0.5,8),light,q*0.46,0.92,-0.78-i*0.17),0,0,q*0.75);
+  add(B(0.42,0.3,0.55),accent,0,1.1,-1.02); add(B(0.32,0.2,0.05),dark,0,1.12,-0.73);
+  add(B(1.35,0.07,0.42),main,0,1.42,-1.62); for(const q of [-0.5,0.5])rot(add(B(0.06,0.8,0.1),dark,q,1.05,-1.5),-0.2);
+  for(const q of [-0.2,0.2])pipe(q,0.55,-1.5,0.1,0.35); return wheels(0.72,1.38,0.95,-0.95,[0.62,0.8],[1.55,1.32]);
+ }
+ if(kartIdx===7){ // 플래시 Q (출발형): 번개 무늬 + 둥근 바퀴 덮개 + 가운데 꼬리 날개
+  add(B(1.4,0.2,2.6),dark,0,0.35,0.05); const h=add(ball(1),main,0,0.55,0.5);h.scale.set(0.62,0.34,1.25);
+  for(const q of [-1,1])for(const [z,k] of [[0.98,1],[-0.95,1.15]]){const f=add(ball(0.5),main,q*0.8,0.62,z);f.scale.set(0.52*k,0.62*k,1.05*k);}
+  const b=new THREE.Shape();b.moveTo(0.12,0.62);b.lineTo(-0.24,0.02);b.lineTo(-0.02,0.02);b.lineTo(-0.14,-0.55);b.lineTo(0.26,0.14);b.lineTo(0.04,0.14);b.lineTo(0.12,0.62);
+  const bg=new THREE.ExtrudeGeometry(b,{depth:0.05,bevelEnabled:false});rot(add(bg,light,0,0.84,0.98),-H+0.2);
+  for(const q of [-1,1]){const g=add(bg.clone(),accent,q*0.12,1.2,-1.32);rot(g,0,H,0);g.position.x=q*0.05-0.02;}
+  seat(); add(B(0.8,0.34,0.7),dark,0,0.62,-1.05); add(B(0.09,0.8,0.7),main,0,1.1,-1.35).rotation.x=-0.3; rot(add(ring(0.5,0.05,Math.PI),accent,0,0.5,1.45),H);
+  for(const q of [-0.25,0.25])pipe(q,0.58,-1.5,0.12,0.36,1.2); return wheels(0.84,0.98,0.88,-0.95,[0.9,0.98],[1.05,1.1]);
+ }
+ if(kartIdx===8){ // 머드 M (험로형): 높은 차체 + 울퉁불퉁한 바퀴 + 뒤에 매단 예비 바퀴
+  add(B(1.2,0.2,2.3),dark,0,0.56,0); add(wedge(1.15,0.4,1.5,0.78,0.12),main,0,0.76,0.62); add(B(0.62,0.05,0.5),light,0,0.93,0.72);
+  for(const q of [-1,1]){add(B(0.18,0.34,1.3),main,q*0.62,0.82,-0.35);for(const z of [0.85,-0.85])rot(add(cyl(0.05,0.05,0.6,8),accent,q*0.7,0.66,z),0,0,q*0.9);for(const z of [1.05,-0.88])add(B(0.5,0.07,0.8),accent,q*0.95,1.0,z);}
+  rot(add(cyl(0.07,0.07,1.2,10),light,0,0.62,1.5),0,0,H); for(const q of [-0.32,0.32])rot(add(cyl(0.13,0.13,0.12,14),light,q,1.02,1.12),H);
+  add(cyl(0.06,0.06,1.0,8),dark,0.62,1.25,0.05); add(B(0.16,0.12,0.2),dark,0.62,1.78,0.08);
+  seat(); add(B(0.9,0.34,0.55),dark,0,0.78,-0.95); const t=rot(add(ring(0.32,0.13),dark,0,1.12,-1.42),0.15); rot(add(cyl(0.18,0.18,0.12,12),light,0,1.12,-1.42),H+0.15);
+  for(const q of [-0.36,0.36])pipe(q,0.7,-1.3,0.1,0.32); return wheels(0.95,1.0,0.97,-0.9,[1.35,1.22],[1.45,1.26]);
+ }
+ if(kartIdx===9){ // 범퍼 B (몸싸움형): 차를 빙 두른 두꺼운 고무 범퍼 + 네모난 몸통
+  add(B(1.4,0.26,2.3),dark,0,0.42,0); add(wedge(1.3,0.5,1.7,0.86,0.1),main,0,0.7,0.35); add(B(0.3,0.03,1.0),light,0,0.95,0.55);
+  const g=rot(add(ring(1.08,0.17),accent,0,0.44,0),H); g.scale.set(1.02,1.62,1); const g2=rot(add(ring(1.08,0.06),light,0,0.6,0),H); g2.scale.set(1.02,1.62,1);
+  for(const q of [-0.4,0.4])add(B(0.2,0.34,0.24),light,q,0.72,1.55); add(B(0.62,0.2,0.08),dark,0,0.72,1.22);
+  seat(); add(B(1.1,0.55,0.55),main,0,0.78,-1.0); add(B(1.12,0.08,0.57),accent,0,1.06,-1.0); for(const q of [-0.45,0.45])add(cyl(0.09,0.09,0.55,10),light,q,1.3,-1.05);
+  for(const q of [-0.3,0.3])pipe(q,0.72,-1.4,0.12,0.36); return wheels(0.8,0.86,0.82,-0.86,[1.1,1.02],[1.2,1.08]);
+ }
+ if(kartIdx===10){ // 팝콘 P (연타형): 줄무늬 팝콘 통 + 수북한 팝콘
+  const red=P("#f0484a",60),corn=P("#ffe08a",30);
+  add(B(1.35,0.2,2.3),dark,0,0.36,0); const f=add(ball(1),main,0,0.56,0.6);f.scale.set(0.66,0.32,1.05); for(const q of [-0.36,0,0.36]){const r=add(ball(1),red,q,0.565,0.6);r.scale.set(0.1,0.32*Math.sqrt(1-q*q*2),1.05*Math.sqrt(1-q*q*2));}
+  add(B(1.55,0.16,0.26),red,0,0.45,1.55); seat();
+  add(cyl(0.6,0.42,0.75,16),main,0,0.86,-1.1); for(let i=0;i<8;i++){const a=i*Math.PI/4;rot(add(B(0.17,0.74,0.04),red,Math.sin(a)*0.515,0.86,-1.1+Math.cos(a)*0.515),0,a,0).rotateX(0.235);}
+  for(let i=0;i<17;i++){const a=i*2.4,r=0.13*Math.sqrt(i);add(ball(0.17,8,6),i%3?corn:light,Math.sin(a)*r,1.32+(0.5-r)*0.42,-1.1+Math.cos(a)*r);}
+  for(const q of [-1,1])for(const z of [0.35,0,-0.35])add(ball(0.13,8,6),z?corn:light,q*0.76,0.55,z);
+  for(const q of [-0.22,0.22])pipe(q,0.5,-1.55,0.1,0.32,0.85); return wheels(0.84,0.95,0.88,-0.95,[0.95,0.95],[1.1,1.06]);
+ }
+ if(kartIdx===11){ // 롱런 L (장거리형): 물방울 몸통 + 등에 진 긴 연료통 + 덮인 뒷바퀴
+  add(B(1.3,0.16,2.8),dark,0,0.32,0); const h=add(ball(1),main,0,0.5,0.35);h.scale.set(0.68,0.36,1.62); const st=add(ball(1),light,0,0.512,0.36);st.scale.set(0.1,0.362,1.63);
+  for(const q of [-1,1]){const c=add(ball(1),main,q*0.86,0.55,-0.95);c.scale.set(0.24,0.42,0.86);add(B(0.06,0.1,0.9),light,q*1.085,0.62,-0.95);
+   rot(add(cyl(0.2,0.2,1.15,16),light,q*0.3,1.02,-1.18),H);for(const z of [-0.62,-1.74]){const e=add(ball(0.2),accent,q*0.3,1.02,z);e.scale.z=0.7;}rot(add(cyl(0.21,0.21,0.1,16),accent,q*0.3,1.02,-1.18),H);}
+  seat(); add(B(0.9,0.4,0.9),dark,0,0.66,-1.1); for(const q of [-0.2,0.2])pipe(q,0.6,-1.68,0.12,0.36,1.35); return wheels(0.8,1.1,0.8,-0.95,[0.85,0.92],[0.95,1.05]);
  }
  // 루키 R1 (밸런스형)
  // 하부
@@ -1868,6 +1984,12 @@ const SONGS={
   mel:["7-8.7.4.","5.4.2-..","8-9.8.5.","7-----..","a-9.8.a.","7.5.3-5.","8.7.5.8.","7-4.2-0."]},
  snow:{bpm:150,key:62,scale:[0,2,3,5,7,8,10],drum:1,lead:"square",chords:[0,5,2,6,0,3,5,4],
   mel:["4.7.9.7.","c-b.9-7.","6.9.b.9.","a-8.6-..","7.9.b.e.","d-c.a-7.","9.7.5.7.","8-6-4-.."]},
+ beach:{bpm:126,key:65,scale:[0,2,4,5,7,9,10],drum:2,lead:"triangle",chords:[0,0,3,3,4,3,0,4],
+  mel:["4.6.7-4.","9-7.6.4.","5.7.a-9.","7-5-3-..","8.b.9.8.","7.5.3.5.","4-7-6.4.","8-6.4-.."]},
+ city:{bpm:132,key:57,scale:[0,2,3,5,7,8,10],drum:1,lead:"sawtooth",chords:[0,5,6,4,0,3,5,6],
+  mel:["7.7.a.9.","c-a.7-..","8.a.d.c.","b-9.6-..","e.d.c.a.","9-7.5.7.","c.c.a.8.","b-d-9-.."]},
+ volcano:{bpm:158,key:52,scale:[0,1,3,5,7,8,10],drum:1,lead:"square",chords:[0,0,1,0,5,6,1,4],
+  mel:["7.7.8.7.","a.9.8.7.","8.8.a.c.","b-8.7-..","c.a.c.e.","d-b.9-8.","8.a.8.5.","4.6.8.b."]},
 };
 const MUS={name:"",bar:0,step:0,next:0};
 function wantedSong(){if(document.hidden||SND.musicOff)return "";if(STATE==="menu"||STATE==="loading"||STATE==="result")return "menu";if(!RACE||!RACE.started)return "";return RACE.T.def.id;} // 카운트다운에는 음악을 비워 두고 출발과 함께 시작
@@ -1955,12 +2077,12 @@ function refreshMenu(){
  const tr=TRACKS[SEL.track];$("tName").textContent=tr.name;$("tSub").textContent=tr.sub;$("tLv").innerHTML=lvHTML(tr);if($("tmapBig").dataset.t!==String(SEL.track)){$("tmapBig").dataset.t=SEL.track;drawTrackThumb($("tmapBig"),getTrack(SEL.track));}
  const k=KARTS[SEL.kart];
  $("kartStats").innerHTML=kartGrades(k).map(([n,v])=>`<span>${n}</span><div class="bar"><i style="width:${v*10}%"></i></div>`).join("");
- $("kartDesc").textContent=KART_DESC[SEL.kart];
+ $("kartDesc").textContent=k.type+" · "+KART_DESC[SEL.kart];
  renderSlots();
  setPreview(SEL.kart,SEL.char,SEL.color); // 랜덤(-1)이면 "?" 실루엣. 누구인지는 로딩 화면에서 공개
  saveSel();
 }
-const KART_DESC=["모든 능력이 고르게 좋아요. 처음이라면 이 카트로.","직선 최고속도가 가장 빨라요. 대신 가속이 느리고 게이지가 늦게 차요.","드리프트 게이지가 가장 빨리 차요. 부스터를 자주 쓰는 스타일.","부스터가 가장 오래, 가장 세게 나가요.","코너에서 속도를 잘 지키고 가속이 좋아요. 기술 코스에 강해요.","순간 부스터가 가장 강해요. 순부·커팅을 잘 쓰면 빨라요."];
+const KART_DESC=["모든 능력이 고르게 좋아요. 처음이라면 이 카트로.","직선 최고속도가 가장 빨라요. 대신 가속이 느리고 게이지가 늦게 차요.","드리프트 게이지가 가장 빨리 차요. 부스터를 자주 쓰는 스타일.","부스터 최고속도가 가장 빨라요. 직선에서 한 번에 치고 나가 보세요.","코너에서 속도를 잘 지키고 가속이 좋아요. 기술 코스에 강해요.","순간 부스터가 가장 강해요. 순부·커팅을 잘 쓰면 빨라요.","가속이 가장 빨라요. 부딪히거나 느려져도 금방 속도를 되찾아요.","출발 부스터가 거의 두 배로 길어요. 출발할 때 타이밍을 꼭 맞춰 보세요.","지름길에서 거의 느려지지 않아요. 착지할 때 잃는 속도도 적어요.","가장 무거워서 부딪혀도 잘 안 밀리고 상대를 밀어내요. 대신 가속이 느려요.","부스터가 짧은 대신 게이지가 아주 빨리 차요. 쉬지 않고 써 보세요.","부스터 하나가 가장 오래가요. 대신 게이지가 늦게 차니 긴 직선에서 쓰세요."];
 function getTrack(i){return TRACK_CACHE[i]||(TRACK_CACHE[i]=buildTrack(TRACKS[i]));}
 function drawTrackThumb(cv,T){
  const g=cv.getContext("2d"),W=cv.width,H=cv.height,th=THEMES[T.def.theme];

@@ -5,7 +5,7 @@ const source=script.slice(0,script.indexOf('//{TRACKS'));
 let seed=42;const math=Object.create(Math);math.random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
 const a=vm.runInNewContext(source+';({TRACKS,KARTS,CHARS,DIFFS,PHYS,buildTrack,makeRace,makeRacer,stepRace,stepRacer,updateProgress,respawn,collideRacers,botThink,speedOf,CONFIG,KMH,locate,wallOver,avatarSVG})',{Math:math});
 let passed=0;function test(name,fn){fn();passed++;console.log('PASS',name);}
-for(let track=0;track<3;track++)for(let laps=1;laps<=3;laps++)test(`ordered checkpoints / reverse / records track=${track} laps=${laps}`,()=>{
+for(let track=0;track<a.TRACKS.length;track++)for(let laps=1;laps<=3;laps++)test(`ordered checkpoints / reverse / records track=${track} laps=${laps}`,()=>{
  const T=a.buildTrack(a.TRACKS[track]),r=a.makeRacer(T,0,0,0,0,false,0);let t=0;
  function move(p){r.idx=((Math.round(p*T.N)%T.N)+T.N)%T.N;a.updateProgress(r,T,t++,laps);}
  move(.98);for(let i=0;i<10;i++){move(.01);move(.99);}assert.equal(r.lap,0);
@@ -41,7 +41,7 @@ function driftRun(kart,hold,inst){
   rows.push({t:t+1/120,v:a.speedOf(r)*K,ang:r.slipA*180/Math.PI,inst:r.instT>0});}
  return {rows,end,at:t=>rows[Math.round(t*120)-1],vmax:r.k.vmax*K,gain:r.k.iGain,insts:r.stats.insts};
 }
-for(let kart=0;kart<6;kart++)test('drift entry, deceleration and instant boost flow kart='+kart,()=>{
+for(let kart=0;kart<a.KARTS.length;kart++)test('drift entry, deceleration and instant boost flow kart='+kart,()=>{
  const d=driftRun(kart,1.2,true),v0=d.vmax;
  assert(d.at(.25).ang>18&&d.at(.25).ang<27);assert(Math.abs(d.at(.5).ang-45)<1.5);assert(d.rows.every(x=>x.ang<=60.01));assert(d.at(1.2).ang>55);
  assert(v0-d.at(.4).v<4);const dec=(d.at(.5).v-d.at(1.1).v)/.6;assert(dec>=44&&dec<=56,'decel '+dec);
@@ -74,14 +74,14 @@ test('respawn clears jump and pad state',()=>{const R=a.makeRace(1,1,{kart:0,cha
 function onCut(track,b,boost,seconds,lat=0){const T=a.buildTrack(a.TRACKS[track]),C=T.cuts[0],r=a.makeRacer(T,0,0,0,0,false,0);
  Object.assign(r,{x:C.x[b]-C.tz[b]*lat,z:C.z[b]+C.tx[b]*lat,y:C.y[b],idx:C.map[b],br:1,bi:b,h:Math.atan2(C.tx[b],C.tz[b])});r.vx=Math.sin(r.h)*r.k.vmax;r.vz=Math.cos(r.h)*r.k.vmax;if(boost)r.boostT=9;
  for(let n=0;n<120*seconds;n++){Object.assign(r.inp,{up:1});a.stepRacer(r,1/120,{T,started:true});}return {T,C,r};}
-for(let track=0;track<3;track++)test('shortcut track='+track+': shorter, joined to the road, monotonic progress',()=>{
+for(let track=0;track<a.TRACKS.length;track++)test('shortcut track='+track+': shorter, joined to the road, monotonic progress',()=>{
  const T=a.buildTrack(a.TRACKS[track]),C=T.cuts[0];assert(C.L<(C.i1-C.i0)*T.step-25);assert(C.e0>3&&C.e1<C.N-4&&C.e1-C.e0>20);
  for(let i=1;i<C.N;i++){assert(C.map[i]>=C.map[i-1]);assert(Math.abs(C.y[i]-C.y[i-1])<0.2,'step in height');}
  for(const i of [0,C.N-1])assert(Math.abs(a.wallOver(T,C.map[i],C.x[i],C.z[i]).lat)<T.w[C.map[i]]/2-a.PHYS.R);
  // 큰길 가운데는 어디서도 지름길로 잡히지 않는다
  const r=a.makeRacer(T,0,0,0,0,false,0);for(let i=0;i<T.N;i++){Object.assign(r,{x:T.x[i],z:T.z[i],idx:i,br:0});a.locate(T,r);assert.equal(r.br,0);}
 });
-for(let track=0;track<3;track++)test('shortcut track='+track+': walls hold, rough without booster, laps still count',()=>{
+for(let track=0;track<a.TRACKS.length;track++)test('shortcut track='+track+': walls hold, rough without booster, laps still count',()=>{
  const mid=T=>T.cuts[0].N>>1,T0=a.buildTrack(a.TRACKS[track]),b=mid(T0);
  const slow=onCut(track,b,false,.6),fast=onCut(track,b,true,.4);assert(slow.r.br===1&&a.speedOf(slow.r)<slow.r.k.vmax*.995);assert(a.speedOf(fast.r)>fast.r.k.vmax);
  const {T,C,r}=onCut(track,b,false,.05);r.h+=.6;for(let n=0;n<60;n++){Object.assign(r.inp,{up:1});a.stepRacer(r,1/120,{T,started:true});const o=r.br?a.wallOver(C,r.bi,r.x,r.z):a.wallOver(T,r.idx,r.x,r.z);assert(o.over<0.05,'through the wall '+o.over);}
@@ -97,9 +97,17 @@ test('eight original racers: no names, art or model files from another game',()=
  const art=a.CHARS.map((_,i)=>a.avatarSVG(i,0));assert.equal(new Set(art).size,8);for(const s of art)assert(s.startsWith('<svg')&&s.endsWith('</svg>')&&!/undefined|NaN/.test(s));
 });
 test('every track has a ramp, a boost pad and a shortcut, and they do not overlap the start line',()=>{for(const t of a.TRACKS){const T=a.buildTrack(t);assert(T.ramps.length&&T.pads.length&&T.cuts.length,t.id);assert(!T.rampOf[0]&&!T.padOf[0]);}});
+test('12 karts and 6 tracks: complete data, distinct roles, buildable courses',()=>{
+ assert.equal(a.KARTS.length,12);assert.equal(a.TRACKS.length,6);for(const k of ['name','type','color'])assert.equal(new Set(a.KARTS.map(x=>x[k])).size,12,k);
+ for(const k of a.KARTS)for(const f of ['vmax','bPow','bDur','iGain','acc','turn','charge','keep','mass'])assert(k[f]>0,k.name+' '+f);
+ const best=(f,sign=1)=>a.KARTS.slice().sort((x,y)=>sign*((y[f]??1)-(x[f]??1)))[0].type;
+ assert.deepEqual([best('vmax'),best('acc'),best('charge'),best('iGain'),best('bDur'),best('mass'),best('start'),best('rough',-1),best('turn')],['최고속형','가속형','연타형','순부형','장거리형','몸싸움형','출발형','험로형','코너형']);
+ for(const t of a.TRACKS){const T=a.buildTrack(t);for(let i=0;i<T.N;i++){assert(Math.abs(T.cur[i])<1/20,t.id+' too sharp');assert(Math.abs(T.y[(i+1)%T.N]-T.y[i])<0.12,t.id+' too steep');
+  for(let j=i+40;j<T.N&&j<i+T.N-40;j+=3)assert(Math.hypot(T.x[i]-T.x[j],T.z[i]-T.z[j])>(T.w[i]+T.w[j])/2+15,t.id+' roads too close');}}
+});
 console.log(`${passed} regression tests passed`);
 if(process.argv.includes('--simulate')){const rows=[];
- for(let track=0;track<3;track++)for(let diff=0;diff<5;diff++)for(const bots of [1,3,5,7])for(const laps of [1,2,3]){
+ for(let track=0;track<a.TRACKS.length;track++)for(let diff=0;diff<5;diff++)for(const bots of [1,3,5,7])for(const laps of [1,2,3]){
   const R=a.makeRace(track,laps,{kart:0,char:0},bots,diff);R.rs[0].autoPilot=true;R.rs[0].diff=diff;R.started=true;
   let ticks=0;while(!R.over&&ticks++<120*300)a.stepRace(R,1/120,{});
   assert(R.over,`timeout ${track}/${diff}/${bots}/${laps}`);assert(R.rs.every(r=>r.finished!==r.retired));
@@ -108,3 +116,6 @@ if(process.argv.includes('--simulate')){const rows=[];
  }
  fs.writeFileSync(path.join(__dirname,'simulation-results.json'),JSON.stringify(rows,null,2));console.log('PASS',rows.length,'race configurations at 120Hz');
 }
+// 카트 밸런스: 같은 조건으로 혼자 달린 평균 기록 차이가 1.5% 안이어야 한다 (약 1~2분)
+if(process.argv.includes('--balance')){const avg=a.KARTS.map((k,kart)=>{let sum=0,n=0;for(let track=0;track<a.TRACKS.length;track++)for(const d of [2,3,4])for(let i=0;i<2;i++){seed=1000*i+77*d+track+5;const R=a.makeRace(track,2,{kart,char:0},0,d);R.rs[0].autoPilot=true;R.rs[0].diff=d;R.rs[0].sbOk=i===0;let q=0;while(!R.over&&q++<120*240)a.stepRace(R,1/120,{});sum+=R.rs[0].finishT;n++;}return sum/n;});
+ const lo=Math.min(...avg),hi=Math.max(...avg);a.KARTS.forEach((k,i)=>console.log(k.name,k.type,avg[i].toFixed(2)));assert(hi/lo<1.015,`spread ${((hi/lo-1)*100).toFixed(2)}%`);console.log('PASS kart balance, spread',((hi/lo-1)*100).toFixed(2)+'%');}
