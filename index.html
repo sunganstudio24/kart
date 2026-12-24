@@ -334,7 +334,6 @@ kbd{display:inline-block;min-width:34px;padding:4px 9px;border-radius:8px;backgr
 <div id="loading">불러오는 중…</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 /* ===================== CORE: 트랙 · 카트 · 물리 · 봇 ===================== */
 "use strict";
@@ -462,66 +461,41 @@ function kartGrades(k){
  return [["최고속도",g(k.vmax,35.6,38.8)],["가속",g(k.acc,14,18.6)],["코너링",g(k.turn*0.6+k.keep*0.4,0.93,1.13)],["게이지 충전",g(k.charge,0.84,1.26)],["부스터",g(k.bDur*k.bPow,3.5,5.8)],["순간부스터",g(k.iGain,34,51)]];
 }
 
-/* ---------- 캐릭터 8명 (오리지널, 외형만 다름) ---------- */
-const CHARS = [
-  {
-    "name": "배찌",
-    "color": "#f65b65",
-    "skin": "#ffe8d2"
-  },
-  {
-    "name": "다오",
-    "color": "#299fec",
-    "skin": "#ffe8d2"
-  },
-  {
-    "name": "우니",
-    "color": "#6cc36c",
-    "skin": "#ffe8d2"
-  },
-  {
-    "name": "모스",
-    "color": "#eebf4f",
-    "skin": "#ffe8d2"
-  },
-  {
-    "name": "디지니",
-    "color": "#ff8a3d",
-    "skin": "#ffe8d2"
-  },
-  {
-    "name": "마리드",
-    "color": "#7cc9f5",
-    "skin": "#ffe8d2"
-  },
-  {
-    "name": "에띠",
-    "color": "#a77be0",
-    "skin": "#ffe8d2"
-  },
-  {
-    "name": "케피",
-    "color": "#8e98a8",
-    "skin": "#ffe8d2"
-  }
+/* ---------- 레이서 8명 (이 게임을 위해 새로 만든 캐릭터, 외형만 다름) ----------
+   fur = 몸 색(늘 그대로), lite = 배·볼처럼 밝은 부분, color = 옷과 장비의 기본 색(대기실에서 고른 색으로 바뀐다) */
+const CHARS=[
+ {name:"도토",  kind:"다람쥐",  color:"#f2474f",fur:"#c8743a",lite:"#ffe6c8"},
+ {name:"빙수",  kind:"펭귄",    color:"#2f6fe8",fur:"#2c3854",lite:"#ffffff"},
+ {name:"퐁이",  kind:"개구리",  color:"#ff8a2b",fur:"#6dc24b",lite:"#def5b8"},
+ {name:"부웅이",kind:"꿀벌",    color:"#9b5de5",fur:"#ffd13b",lite:"#fff3c4"},
+ {name:"라온",  kind:"너구리",  color:"#45b84f",fur:"#8f99a8",lite:"#eef1f6"},
+ {name:"삐릿",  kind:"로봇",    color:"#4cc3f0",fur:"#dde5ef",lite:"#16233b"},
+ {name:"달래",  kind:"토끼",    color:"#ff6fae",fur:"#fff3e8",lite:"#ffb7c8"},
+ {name:"화르",  kind:"꼬마 용", color:"#f2c21b",fur:"#2fb3a2",lite:"#d8f6df"}
 ];
 /* ---------- 캐릭터 색상 8종 (팀전은 같은 색 = 같은 팀) ---------- */
 const PALETTE=[{n:"빨강",c:"#f2474f"},{n:"주황",c:"#ff8a2b"},{n:"노랑",c:"#f2c21b"},{n:"초록",c:"#45b84f"},{n:"파랑",c:"#2f6fe8"},{n:"하늘",c:"#4cc3f0"},{n:"보라",c:"#9b5de5"},{n:"분홍",c:"#ff6fae"}];
 function charColor(ci,col){return col>=0&&PALETTE[col]?PALETTE[col].c:CHARS[Math.max(0,ci)].color;}
 const TEAM_PTS=[10,8,6,5,4,3,2,1];
 function shade(hex,amt){const n=parseInt(hex.slice(1),16),cl=v=>Math.max(0,Math.min(255,v));return `rgb(${cl((n>>16&255)+amt)},${cl((n>>8&255)+amt)},${cl((n&255)+amt)})`;}
-function avatarSVG(ci,dir="down",portrait=false,mounted=false,cry=false,col=-1){
- const c=Object.assign({},CHARS[ci],{color:charColor(ci,col)}),dk=shade(c.color,-47),lt=shade(c.color,35),line=shade(c.color,-85),side=dir==="left"?-5:dir==="right"?5:0;
- let hat=ci===0?`<circle cx="27" cy="25" r="15" fill="${c.color}"/><circle cx="93" cy="25" r="15" fill="${c.color}"/>`:ci===1?`<path d="m34 25 13-16 20 9 18-2 9 18" fill="${lt}"/>`:ci===2?`<path d="M60 22C39 19 37 4 45 6c12 1 15 14 15 16 0-12 10-17 16-11 6 7-5 13-16 11Z" fill="#91db67"/>`:ci===3?`<path d="m41 25 6-18h26l6 18" fill="${dk}"/><rect x="43" y="13" width="34" height="9" rx="4" fill="${lt}"/>`
-  :ci===4?`<path d="M20 36 24 0l26 20Z" fill="${c.color}"/><path d="M100 36 96 0 70 20Z" fill="${c.color}"/><path d="M26 22 27 9l10 9Z" fill="#fff4e6" stroke="none"/><path d="M94 22 93 9l-10 9Z" fill="#fff4e6" stroke="none"/>`
-  :ci===5?`<circle cx="38" cy="16" r="13" fill="#fff"/><circle cx="60" cy="9" r="15" fill="#fff"/><circle cx="82" cy="16" r="13" fill="#fff"/><circle cx="24" cy="27" r="9" fill="#fff"/><circle cx="96" cy="27" r="9" fill="#fff"/>`
-  :ci===6?`<path d="M22 32 26 4l22 16Z" fill="${c.color}"/><path d="M98 32 94 4 72 20Z" fill="${c.color}"/><path d="M28 22 29 12l8 6Z" fill="#ffc6e0" stroke="none"/><path d="M92 22 91 12l-8 6Z" fill="#ffc6e0" stroke="none"/>`
-  :ci===8?`<path d="M30 30 22 4l20 18Z" fill="#3a2258"/><path d="M90 30 98 4 78 22Z" fill="#3a2258"/><path d="M38 24h44l-6-8H44Z" fill="#ffd84d" stroke="none"/>`
-  :ci===9?`<path d="M28 34Q40 -6 92 10L84 34Z" fill="#d93a3a"/><circle cx="96" cy="12" r="9" fill="#fff"/><rect x="22" y="28" width="76" height="12" rx="6" fill="#fff"/>`
-  :`<circle cx="26" cy="22" r="12" fill="${dk}"/><circle cx="94" cy="22" r="12" fill="${dk}"/><circle cx="26" cy="22" r="6" fill="${lt}" stroke="none"/><circle cx="94" cy="22" r="6" fill="${lt}" stroke="none"/>`;
- let face=dir==="up"?`<path d="M29 61q10 23 31 24t31-24" fill="none" stroke="${dk}" stroke-width="4"/><path d="M37 34q-8 4-12 14" fill="none" stroke="${lt}" stroke-width="5" stroke-linecap="round"/>`:`<g transform="translate(${side} 0)"><path d="M29 53c0-20 62-20 62 0v21c0 20-17 29-31 29S29 93 29 74Z" fill="#ffe8d2" stroke="${dk}" stroke-width="2"/><path d="M30 55q3-24 30-22t30 22l-13-7 1 7-16-8-3 9-13-9-8 11Z" fill="${ci===0?'#814e3e':'#3e4a64'}" stroke="none"/><ellipse cx="46" cy="70" rx="9" ry="12" fill="white" stroke="none"/><ellipse cx="75" cy="70" rx="9" ry="12" fill="white" stroke="none"/><ellipse cx="${47+side*.35}" cy="73" rx="5" ry="8" fill="#193652" stroke="none"/><ellipse cx="${74+side*.35}" cy="73" rx="5" ry="8" fill="#193652" stroke="none"/><circle cx="${45+side*.35}" cy="69" r="2" fill="white" stroke="none"/><circle cx="${72+side*.35}" cy="69" r="2" fill="white" stroke="none"/><ellipse cx="36" cy="83" rx="6" ry="3" fill="#f4ad9b" stroke="none"/><ellipse cx="84" cy="83" rx="6" ry="3" fill="#f4ad9b" stroke="none"/><path d="M54 87q6 7 13 0" fill="none" stroke="#ac6f57" stroke-width="2.6" stroke-linecap="round"/>${ci===3?'<path d="M32 63h22v15H33Zm34 0h22v15H66Z" fill="#a2e6f3" fill-opacity=".14" stroke="#886a2d" stroke-width="3"/><path d="M55 68h10" fill="none" stroke="#886a2d" stroke-width="3"/>':''}</g>`;
- if(cry&&dir!=="up"){face=face.replace(/<ellipse cx="46" cy="70"[^>]*\/><ellipse cx="75" cy="70"[^>]*\/><ellipse cx="\$?\{?[^"]*" cy="73"[^>]*\/><ellipse cx="[^"]*" cy="73"[^>]*\/><circle cx="[^"]*" cy="69"[^>]*\/><circle cx="[^"]*" cy="69"[^>]*\/>/,'<path d="M37 64l14 7-14 7" fill="none" stroke="#1d2a3a" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M84 64l-14 7 14 7" fill="none" stroke="#1d2a3a" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 79q-3 14 2 26" fill="none" stroke="#59c3ff" stroke-width="6" stroke-linecap="round" opacity=".9"/><path d="M81 79q3 14-2 26" fill="none" stroke="#59c3ff" stroke-width="6" stroke-linecap="round" opacity=".9"/>').replace(/<path d="M54 87q6 7 13 0"[^>]*\/>/,'<path d="M50 85q10-6 20 0q-2 13-10 13t-10-13Z" fill="#7a2a2a" stroke="#1d2a3a" stroke-width="2.2"/><path d="M54 94q6-4 12 0q-3 4-6 4t-6-4Z" fill="#ff8a8a" stroke="none"/>');}
- return `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="${portrait?115:148}" viewBox="0 0 120 ${portrait?115:148}" aria-hidden="true"><g stroke="${line}" stroke-width="2.3" stroke-linejoin="round">${portrait||mounted?'':'<ellipse cx="60" cy="140" rx="35" ry="5" fill="#16416b" fill-opacity=".11" stroke="none"/>'}${mounted?'':`<rect x="32" y="123" width="24" height="14" rx="7" fill="${dk}"/><rect x="64" y="123" width="24" height="14" rx="7" fill="${dk}"/>`}<path d="M38 89q22-10 44 0l1 35q-23 10-46 0Z" fill="${c.color}"/><ellipse cx="28" cy="103" rx="12" ry="14" fill="${c.color}"/><ellipse cx="92" cy="103" rx="12" ry="14" fill="${c.color}"/><path d="M45 104q15 7 30 0v15q-15 7-30 0Z" fill="${lt}" stroke="none"/>${hat}<path d="M17 59C17 0 103 0 103 59v15c0 29-26 37-43 37S17 103 17 74Z" fill="${c.color}"/><path d="M22 49c4-28 28-32 43-31-19 3-29 13-31 26Z" fill="${lt}" stroke="none"/>${face}${ci===7&&dir!=='up'?`<path d="M19 50q41-26 82 0l-3 8q-38-20-76 0Z" fill="${dk}"/><circle cx="60" cy="36" r="4" fill="#ffd84d"/>`:''}${ci===6&&dir!=='up'?`<path d="M22 78h12M22 84h11M86 78h12M87 84h11" fill="none" stroke="#6b4a8c" stroke-width="2" stroke-linecap="round"/>`:''}${ci===1&&dir!=='up'?`<path d="M19 48q41-30 82 0l-10 9q-31-17-62 0Z" fill="${c.color}"/><path d="M31 44q17-9 32-7" fill="none" stroke="${lt}" stroke-width="4" stroke-linecap="round"/>`:''}<circle cx="60" cy="110" r="6" fill="#c4f4ff" stroke="#3e94b5" stroke-width="2"/><circle cx="59" cy="108" r="2" fill="white" stroke="none"/></g></svg>`;
+// 레이서 얼굴 그림(대기실·순위표·왼쪽 아래 카드). 3D 모습(buildRider)과 같은 생김새
+function avatarSVG(ci,col=-1){
+ const c=CHARS[ci],suit=charColor(ci,col),dk=shade(suit,-45),lt=shade(suit,40),fur=c.fur,fd=shade(fur,-40),line="#2a2f45",N='stroke="none"';
+ const eye=(x,y,r=6)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*1.25}" fill="#1d2233" ${N}/><circle cx="${x-r*.3}" cy="${y-r*.5}" r="${r*.38}" fill="#fff" ${N}/>`;
+ const goggles=y=>`<path d="M18 ${y+5}Q60 ${y-13} 102 ${y+5}" fill="none" stroke="${dk}" stroke-width="7"/><circle cx="43" cy="${y}" r="13" fill="${suit}"/><circle cx="77" cy="${y}" r="13" fill="${suit}"/><circle cx="43" cy="${y}" r="8" fill="#bfefff"/><circle cx="77" cy="${y}" r="8" fill="#bfefff"/><path d="M39 ${y+2}l6-7M73 ${y+2}l6-7" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>`;
+ const head=(rx=42,ry=38,cy=62)=>`<ellipse cx="60" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fur}"/>`,smile=(y,w=6)=>`<path d="M${60-w} ${y}q${w} ${w*1.1} ${w*2} 0" fill="none" stroke-width="2.6" stroke-linecap="round"/>`;
+ const blush=y=>`<ellipse cx="30" cy="${y}" rx="6" ry="3.6" fill="#ff9d8f" opacity=".75" ${N}/><ellipse cx="90" cy="${y}" rx="6" ry="3.6" fill="#ff9d8f" opacity=".75" ${N}/>`;
+ const art=[
+  ()=>`<path d="M88 104C126 100 124 44 100 40c-14-2-18 14-7 17 10 4 4 26-12 30Z" fill="${fd}"/><circle cx="26" cy="32" r="12" fill="${fur}"/><circle cx="94" cy="32" r="12" fill="${fur}"/>${head()}<ellipse cx="42" cy="76" rx="19" ry="15" fill="${c.lite}" ${N}/><ellipse cx="78" cy="76" rx="19" ry="15" fill="${c.lite}" ${N}/>${eye(42,63)}${eye(78,63)}<ellipse cx="60" cy="71" rx="5" ry="3.6" fill="#5a2f1c" ${N}/><path d="M55 80h10v8q-5 3-10 0Z" fill="#fff" stroke-width="1.6"/><path d="M60 80v9" stroke-width="1.4"/><path d="M20 46Q26 14 60 14t40 32q-40-13-80 0Z" fill="${suit}"/><path d="M58 15q-3-9 4-13" fill="none" stroke="${dk}" stroke-width="5" stroke-linecap="round"/><path d="M34 38l8-16M52 34l6-18M70 34l-4-17M86 39l-9-17" stroke="${dk}" stroke-width="2" fill="none"/>`,
+  ()=>`${head(41,41,60)}<path d="M60 44c-8-14-32-8-31 14 0 24 18 36 31 36s31-12 31-36c1-22-23-28-31-14Z" fill="#fff" ${N}/>${eye(44,60)}${eye(76,60)}${blush(75)}<path d="M48 70q12-9 24 0-4 13-12 13T48 70Z" fill="#ffa12e"/><path d="M50 72q10 3 20 0" fill="none" stroke-width="1.6"/><path d="M17 58C16 8 104 8 103 58" fill="none" stroke="${dk}" stroke-width="7"/><rect x="8" y="48" width="18" height="28" rx="9" fill="${suit}"/><rect x="94" y="48" width="18" height="28" rx="9" fill="${suit}"/>`,
+  ()=>`<circle cx="34" cy="28" r="18" fill="${fur}"/><circle cx="86" cy="28" r="18" fill="${fur}"/>${head(47,34,66)}<circle cx="34" cy="28" r="12" fill="#fff" stroke-width="1.6"/><circle cx="86" cy="28" r="12" fill="#fff" stroke-width="1.6"/>${eye(36,29,6.5)}${eye(84,29,6.5)}<ellipse cx="60" cy="84" rx="32" ry="14" fill="${c.lite}" ${N}/><path d="M26 74q34 24 68 0" fill="none" stroke-width="3" stroke-linecap="round"/><circle cx="55" cy="64" r="1.8" fill="${line}" ${N}/><circle cx="65" cy="64" r="1.8" fill="${line}" ${N}/>${blush(78)}<path d="M17 57Q60 34 103 57l-2 9Q60 44 19 66Z" fill="${suit}"/><path d="M52 46l8 11 8-11Z" fill="${lt}" stroke-width="1.6"/>`,
+  ()=>`<path d="M42 28Q34 6 22 9M78 28Q86 6 98 9" fill="none" stroke-width="4"/><circle cx="21" cy="10" r="7" fill="${suit}"/><circle cx="99" cy="10" r="7" fill="${suit}"/>${head(42,38,64)}<path d="M20 76q40 18 80 0-3 9-9 14-31 12-62 0-6-5-9-14Z" fill="#43301f" ${N}/>${eye(43,66,6.5)}${eye(77,66,6.5)}${blush(75)}${smile(74)}${goggles(42)}`,
+  ()=>`<path d="M20 42 22 10l26 14Z" fill="${fur}"/><path d="M100 42 98 10 72 24Z" fill="${fur}"/>${head()}<path d="M20 60q14-14 34 0l6 10 6-10q20-14 34 0-2 20-22 19-12-1-18-13-6 12-18 13-20 1-22-19Z" fill="#3a4256" ${N}/><ellipse cx="60" cy="83" rx="18" ry="12" fill="${c.lite}" ${N}/><circle cx="42" cy="67" r="8" fill="#fff" ${N}/><circle cx="78" cy="67" r="8" fill="#fff" ${N}/>${eye(43,67,5)}${eye(77,67,5)}<ellipse cx="60" cy="77" rx="5.5" ry="4" fill="#1d2233" ${N}/>${smile(85,5)}<path d="M22 46Q26 16 60 16t38 30Z" fill="${suit}"/><path d="M14 47q46-15 92 0-3 8-12 7-34-9-68 0-9 1-12-7Z" fill="${dk}"/><circle cx="60" cy="17" r="4" fill="${lt}"/>`,
+  ()=>`<path d="M60 26V10" stroke-width="4"/><circle cx="60" cy="9" r="7" fill="#ffd23f"/><rect x="8" y="50" width="14" height="28" rx="6" fill="${dk}"/><rect x="98" y="50" width="14" height="28" rx="6" fill="${dk}"/><rect x="18" y="24" width="84" height="74" rx="20" fill="${fur}"/><path d="M18 44q0-20 20-20h44q20 0 20 20Z" fill="${suit}"/><rect x="27" y="47" width="66" height="40" rx="13" fill="${c.lite}"/><path d="M38 66q6-12 12 0M70 66q6-12 12 0" fill="none" stroke="#5ff0ff" stroke-width="5" stroke-linecap="round"/><path d="M52 75q8 7 16 0" fill="none" stroke="#5ff0ff" stroke-width="3.6" stroke-linecap="round"/>`,
+  ()=>`<path d="M36 40C20 22 20-2 32 1c12 2 18 22 16 36Z" fill="${fur}"/><path d="M36 32C28 20 27 8 32 9c6 1 10 14 10 22Z" fill="${c.lite}" ${N}/><path d="M72 36C74 12 86 0 95 6c8 5 16 22 14 28-7 5-13-6-17-12-3 6-6 12-8 18Z" fill="${fur}"/>${head()}${eye(42,64)}${eye(78,64)}${blush(77)}<path d="M55 73h10l-5 6Z" fill="#ff7f9c" stroke-width="1.4"/><path d="M60 79v3q-4 6-9 2M60 82q4 6 9 2" fill="none" stroke-width="2.2" stroke-linecap="round"/><path d="M19 52Q60 26 101 52" fill="none" stroke="${suit}" stroke-width="8"/><path d="M60 40 40 28v24ZM60 40l20-12v24Z" fill="${suit}"/><circle cx="60" cy="40" r="6" fill="${lt}"/>`,
+  ()=>`<path d="M32 34Q18 22 22 5q16 5 24 20ZM88 34Q102 22 98 5 82 10 74 25Z" fill="#ffd76a"/><path d="M48 28 52 8l8 13 8-13 4 20Z" fill="${suit}"/><path d="M20 62 4 52l5 14-6 10 17-2ZM100 62l16-10-5 14 6 10-17-2Z" fill="${suit}"/>${head(41,38,63)}<ellipse cx="60" cy="80" rx="27" ry="17" fill="${c.lite}" ${N}/>${eye(42,60,6.5)}${eye(78,60,6.5)}<circle cx="54" cy="74" r="2" fill="${line}" ${N}/><circle cx="66" cy="74" r="2" fill="${line}" ${N}/>${blush(74)}<path d="M44 83q16 11 32 0" fill="none" stroke-width="2.6" stroke-linecap="round"/><path d="M48 85l3 6 4-4ZM72 85l-3 6-4-4Z" fill="#fff" stroke-width="1.4"/>`
+ ][ci]();
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="115" viewBox="0 0 120 115" aria-hidden="true"><g stroke="${line}" stroke-width="2.6" stroke-linejoin="round"><path d="M22 118q2-28 38-28t38 28Z" fill="${suit}"/><path d="M53 92h14v26H53Z" fill="#fff" ${N}/>${art}</g></svg>`;
 }
 
 const DIFFS = [
@@ -1172,7 +1146,7 @@ function bannerTex(text,bg,fg){return canvasTex(512,96,(g,w,h)=>{g.fillStyle=bg;
 function disposeObjects(roots){
  const geometries=new Set(),materials=new Set(),textures=new Set();
  for(const root of roots){if(!root)continue;root.removeFromParent?root.removeFromParent():root.parent&&root.parent.remove(root);
-  root.traverse(o=>{if(o.userData.sharedGLB)return;if(o.geometry)geometries.add(o.geometry);for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[]){materials.add(m);for(const v of Object.values(m))if(v&&v.isTexture&&!(v.userData&&v.userData.sharedAvatar))textures.add(v);}});
+  root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[]){materials.add(m);for(const v of Object.values(m))if(v&&v.isTexture&&!(v.userData&&v.userData.sharedAvatar))textures.add(v);}});
  }
  textures.forEach(t=>t.dispose());materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());
 }
@@ -1437,41 +1411,75 @@ function buildDecor(T,th,G,terrainH,nearInfo){
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 
 /* ---------- 카트 + 캐릭터 ---------- */
-const AVATAR_TEXTURES=new Map();
-function avatarTexture(ci,dir){
- const key=ci+":"+dir;if(AVATAR_TEXTURES.has(key))return AVATAR_TEXTURES.get(key);
- const canvas=document.createElement("canvas");canvas.width=240;canvas.height=296;
- const texture=new THREE.CanvasTexture(canvas);texture.encoding=THREE.sRGBEncoding;texture.userData={sharedAvatar:true};
- const im=new Image();im.onload=()=>{canvas.getContext("2d").drawImage(im,0,0,240,296);texture.needsUpdate=true;};
- im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(avatarSVG(ci,dir,false,true));
- AVATAR_TEXTURES.set(key,texture);return texture;
+/* 레이서 3D 모습: 파일 없이 코드로 만든다. 몸통 가운데가 (0, 0.2, 0), 머리 가운데가 (0, 0.74, 0.02).
+   ci<0이면 누구인지 모르게 둥근 머리만. standing이면 시상대용으로 서 있는 자세. 돌려주는 값: {C: 전체, head: 머리} */
+function buildRider(ci,suitHex,standing=false){
+ const c=CHARS[Math.max(0,ci)],C=new THREE.Group(),head=new THREE.Group();head.position.set(0,0.74,0.02);C.add(head);
+ const M=x=>new THREE.MeshLambertMaterial({color:new THREE.Color(x).convertSRGBToLinear()}),mk=(x,k)=>{const q=new THREE.Color(x);q.multiplyScalar(k);return M(q);};
+ const fur=M(c.fur),furD=mk(c.fur,0.68),lite=M(c.lite),suit=M(suitHex),suitD=mk(suitHex,0.68),white=M("#ffffff"),black=new THREE.MeshPhongMaterial({color:new THREE.Color("#1d2233").convertSRGBToLinear(),shininess:100}),dark=M("#3a4256"),blush=M("#ff9d8f"),gold=M("#ffd76a"),glass=new THREE.MeshPhongMaterial({color:new THREE.Color("#9fe4ff").convertSRGBToLinear(),shininess:120});
+ const add=(P,g,m,p,k=[1,1,1],r=[0,0,0])=>{const o=new THREE.Mesh(g,m);o.position.set(...p);o.scale.set(...k);o.rotation.set(...r);o.castShadow=true;P.add(o);return o;};
+ const S=(r,a=18,b=12)=>new THREE.SphereGeometry(r,a,b),cone=(r,h,n=12)=>new THREE.ConeGeometry(r,h,n),cyl=(a,b,h,n=14)=>new THREE.CylinderGeometry(a,b,h,n),tor=(r,t,arc=Math.PI*2,n=28)=>new THREE.TorusGeometry(r,t,8,n,arc),dome=(r,a=0.5)=>new THREE.SphereGeometry(r,22,10,0,Math.PI*2,0,Math.PI*a),H=Math.PI/2,both=f=>{f(-1);f(1);};
+ // 몸: 경주복 + 흰 줄 + 목도리, 장갑
+ add(C,S(0.27),suit,[0,0.2,0],[1.05,1.1,0.88]);add(C,S(0.27),white,[0,0.2,0.012],[0.24,1.1,0.9]);add(C,tor(0.2,0.075),suitD,[0,0.44,0.02],[1,1,1],[H,0,0]);
+ both(q=>{if(standing){add(C,cyl(0.075,0.09,0.36,10),suit,[q*0.33,0.2,0.04],[1,1,1],[0,0,q*0.55]);add(C,S(0.1,12,10),ci===1?fur:white,[q*0.43,0.05,0.06]);add(C,cyl(0.1,0.1,0.22,10),suitD,[q*0.13,-0.14,0]);add(C,S(0.13,12,8),dark,[q*0.14,-0.26,0.05],[1,0.62,1.35]);}
+  else{add(C,cyl(0.075,0.09,0.42,10),suit,[q*0.24,0.22,0.22],[1,1,1],[1.2,0,q*0.3]);add(C,S(0.1,12,10),ci===1?fur:white,[q*0.17,0.1,0.58]);}});
+ const eyes=(x,y,z,r=0.068)=>both(q=>{add(head,S(r,14,10),black,[q*x,y,z],[1,1.3,0.55]);add(head,S(r*0.34,8,6),white,[q*x-r*0.3,y+r*0.55,z+r*0.5]);});
+ const cheeks=(y,z)=>both(q=>add(head,S(0.06,10,6),blush,[q*0.29,y,z],[1,0.6,0.35],[0,q*0.6,0]));
+ const skull=(m=fur,k=[1,0.94,0.95])=>add(head,S(0.46,26,18),m,[0,0,0],k);
+ const goggles=(y,z)=>{add(head,tor(0.455,0.035),suitD,[0,y-0.04,0],[1,1,1],[H+0.12,0,0]);both(q=>{add(head,cyl(0.135,0.145,0.1,18),suit,[q*0.155,y,z],[1,1,1],[H-0.42,0,0]);add(head,cyl(0.095,0.095,0.12,18),glass,[q*0.155,y+0.005,z+0.01],[1,1,1],[H-0.42,0,0]);});};
+ const tail=(pts,m,m2)=>pts.forEach(([x,y,z,r],i)=>add(C,S(r,14,10),m2&&i%2?m2:m,[x,y,z]));
+ if(ci<0)skull();
+ else [()=>{ // 도토(다람쥐): 도토리 깍지 헬멧 + 크게 말린 꼬리
+   skull();both(q=>{add(head,S(0.13,14,10),fur,[q*0.34,0.36,-0.02],[1,1.15,0.6]);add(head,S(0.2,16,12),lite,[q*0.16,-0.15,0.31],[1,0.82,0.62]);});
+   eyes(0.18,0.03,0.41);add(head,S(0.05,10,8),M("#5a2f1c"),[0,-0.05,0.46],[1.1,0.75,0.7]);add(head,new THREE.BoxGeometry(0.1,0.09,0.03),white,[0,-0.2,0.44]);
+   add(head,dome(0.5,0.42),suit,[0,0.06,-0.02],[1.02,1,1.02],[-0.12,0,0]);add(head,tor(0.475,0.045),suitD,[0,0.18,-0.04],[1.02,1.02,1],[H-0.12,0,0]);add(head,cyl(0.03,0.045,0.17,8),suitD,[0.02,0.6,-0.06],[1,1,1],[0,0,-0.25]);
+   tail([[0,0.08,-0.4,0.15],[0,0.24,-0.56,0.19],[0,0.46,-0.66,0.23],[0,0.7,-0.68,0.25],[0,0.93,-0.62,0.23],[0,1.07,-0.5,0.17]],fur,furD);},
+  ()=>{ // 빙수(펭귄): 하얀 얼굴 + 주황 부리 + 귀마개
+   skull(fur,[1,1.02,0.95]);both(q=>add(head,S(0.25,18,14),lite,[q*0.13,-0.02,0.25],[1,1.18,0.78]));add(head,S(0.26,18,12),lite,[0,-0.16,0.23],[1.15,0.9,0.82]);
+   eyes(0.17,0.04,0.435);cheeks(-0.12,0.38);add(head,cone(0.11,0.24,14),M("#ffa12e"),[0,-0.07,0.5],[1.15,1,0.7],[H,0,0]);
+   add(head,tor(0.49,0.035,Math.PI),suitD,[0,0.0,0]);both(q=>add(head,cyl(0.16,0.16,0.12,18),suit,[q*0.49,-0.02,0],[1,1,1],[0,0,H]));both(q=>add(C,S(0.1,10,8),fur,[q*0.08,0.0,-0.3],[1,0.5,1.3]));},
+  ()=>{ // 퐁이(개구리): 머리 위로 솟은 눈 + 넓은 입 + 머리띠
+   skull(fur,[1.12,0.8,0.98]);both(q=>{add(head,S(0.17,16,12),fur,[q*0.25,0.34,0.08]);add(head,S(0.135,16,12),white,[q*0.25,0.36,0.15],[1,1,0.85]);add(head,S(0.075,12,10),black,[q*0.24,0.365,0.25],[1,1.2,0.5]);add(head,S(0.025,6,5),white,[q*0.24-0.02,0.41,0.285]);});
+   add(head,S(0.36,20,12),lite,[0,-0.15,0.13],[1.12,0.52,0.95]);add(head,tor(0.2,0.016,Math.PI),M("#2f6b22"),[0,-0.08,0.462],[1,0.5,1],[0.1,0,Math.PI]);both(q=>add(head,S(0.015,6,5),black,[q*0.05,0.05,0.455]));cheeks(-0.07,0.41);
+   add(head,tor(0.475,0.05),suit,[0,0.15,0],[1.07,0.98,1],[H,0,0]);both(q=>add(head,cone(0.09,0.26,8),suitD,[q*0.09,0.1,-0.52],[1,1,0.4],[0,0,q*0.6+Math.PI]));},
+  ()=>{ // 부웅이(꿀벌): 줄무늬 + 더듬이 + 날개 + 고글
+   skull();const br=M("#43301f");add(head,new THREE.SphereGeometry(0.468,26,6,0,Math.PI*2,Math.PI*0.68,Math.PI*0.16),br,[0,0,0],[1,0.94,0.95]);
+   eyes(0.18,-0.03,0.42);cheeks(-0.13,0.375);goggles(0.22,0.38);
+   both(q=>{add(head,cyl(0.018,0.022,0.3,6),br,[q*0.18,0.54,0.02],[1,1,1],[0,0,-q*0.35]);add(head,S(0.07,12,8),suit,[q*0.24,0.7,0.02]);add(C,S(0.3,16,10),M("#d9f3ff"),[q*0.38,0.52,-0.38],[1,0.62,0.12],[0,q*0.35,q*0.55]);add(C,S(0.2,14,8),M("#bfe6fa"),[q*0.33,0.22,-0.36],[1,0.6,0.12],[0,q*0.35,-q*0.25]);});
+   add(C,cone(0.08,0.2,8),br,[0,0.04,-0.36],[1,1,1],[-H,0,0]);},
+  ()=>{ // 라온(너구리): 검은 눈가 + 모자 + 줄무늬 꼬리
+   skull();both(q=>{add(head,cone(0.17,0.36,12),fur,[q*0.35,0.47,-0.04],[1,1,0.6],[0,0,-q*0.42]);add(head,cone(0.09,0.2,10),lite,[q*0.35,0.46,0.04],[1,1,0.5],[0,0,-q*0.42]);add(head,S(0.15,16,12),dark,[q*0.2,0.0,0.33],[1.2,0.85,0.6],[0,0,-q*0.35]);add(head,S(0.085,12,10),white,[q*0.17,0.02,0.4],[1,1.1,0.5]);});
+   eyes(0.165,0.02,0.445,0.05);add(head,S(0.17,16,12),lite,[0,-0.15,0.36],[1.15,0.75,0.75]);add(head,S(0.05,10,8),black,[0,-0.08,0.49],[1.2,0.85,0.7]);
+   add(head,dome(0.48,0.4),suit,[0,0.05,-0.02],[1.02,1,1.02],[-0.1,0,0]);add(head,cyl(0.3,0.3,0.04,20),suitD,[0,0.24,0.42],[1.05,1,0.8],[0.16,0,0]);add(head,S(0.04,8,6),suitD,[0,0.54,-0.06]);
+   tail([[0.16,0.02,-0.4,0.13],[0.3,0.12,-0.54,0.16],[0.43,0.28,-0.62,0.18],[0.51,0.47,-0.64,0.18],[0.54,0.66,-0.6,0.15],[0.52,0.8,-0.54,0.1]],fur,dark);},
+  ()=>{ // 삐릿(로봇): 네모난 머리 + 화면 얼굴 + 안테나
+   const rr=(w,h,d,r)=>{const s=new THREE.Shape(),x=w/2-r,y=h/2-r;s.absarc(x,y,r,0,H);s.absarc(-x,y,r,H,Math.PI);s.absarc(-x,-y,r,Math.PI,H*3);s.absarc(x,-y,r,H*3,H*4);const g=new THREE.ExtrudeGeometry(s,{depth:d-0.08,bevelEnabled:true,bevelSize:0.04,bevelThickness:0.04,bevelSegments:3,curveSegments:6});g.translate(0,0,-(d-0.08)/2);return g;};
+   add(head,rr(0.8,0.68,0.7,0.16),fur,[0,-0.02,0]);add(head,rr(0.82,0.24,0.74,0.1),suit,[0,0.27,0]);add(head,rr(0.6,0.36,0.1,0.12),lite,[0,-0.08,0.34]);
+   const cy=new THREE.MeshBasicMaterial({color:new THREE.Color("#5ff0ff").convertSRGBToLinear()});both(q=>add(head,tor(0.07,0.026,Math.PI,14),cy,[q*0.15,-0.07,0.4]));add(head,tor(0.06,0.018,Math.PI,12),cy,[0,-0.15,0.4],[1,0.7,1],[0,0,Math.PI]);
+   both(q=>add(head,cyl(0.13,0.13,0.1,16),suitD,[q*0.45,-0.04,0],[1,1,1],[0,0,H]));add(head,cyl(0.022,0.022,0.2,8),dark,[0,0.5,0]);add(head,S(0.08,14,10),gold,[0,0.63,0]);
+   both(q=>add(C,cyl(0.08,0.1,0.3,12),dark,[q*0.13,0.22,-0.27]));},
+  ()=>{ // 달래(토끼): 긴 귀(한쪽은 접힘) + 리본 머리띠
+   skull();add(head,S(0.13,14,12),fur,[-0.17,0.62,-0.02],[0.95,2.5,0.55],[0,0,0.12]);add(head,S(0.085,12,10),lite,[-0.17,0.62,0.04],[0.9,2.6,0.4],[0,0,0.12]);
+   add(head,S(0.13,14,12),fur,[0.19,0.55,-0.02],[0.95,1.8,0.55],[0,0,-0.2]);add(head,S(0.12,14,12),fur,[0.36,0.68,0.04],[0.95,1.6,0.55],[0.2,0,-2.1]);
+   eyes(0.18,0.0,0.42);cheeks(-0.12,0.375);both(q=>add(head,S(0.075,12,8),white,[q*0.055,-0.14,0.41],[1,0.8,0.6]));add(head,S(0.04,10,8),M("#ff7f9c"),[0,-0.07,0.455],[1.2,0.8,0.7]);
+   add(head,tor(0.465,0.045,Math.PI),suit,[0,0,0.06],[1,0.99,1],[0.35,0,0]);both(q=>add(head,cone(0.13,0.24,10),suit,[q*0.12,0.45,0.24],[1,1,0.5],[0,0,q*H]));add(head,S(0.065,10,8),suitD,[0,0.45,0.25]);
+   add(C,S(0.13,12,10),white,[0,0.08,-0.34]);},
+  ()=>{ // 화르(꼬마 용): 뿔 + 등지느러미 + 작은 날개
+   skull();add(head,S(0.25,18,12),lite,[0,-0.15,0.27],[1.15,0.68,0.85]);eyes(0.19,0.06,0.41,0.072);both(q=>{add(head,S(0.018,6,5),black,[q*0.06,-0.08,0.485]);add(head,cone(0.03,0.07,6),white,[q*0.11,-0.27,0.45],[1,1,1],[Math.PI,0,0]);
+    add(head,cone(0.085,0.34,10),gold,[q*0.25,0.47,-0.06],[1,1,1],[-0.25,0,-q*0.4]);add(head,cone(0.13,0.26,3),suit,[q*0.47,0.02,-0.06],[1,1,0.35],[0,0,-q*1.25]);
+    const w=new THREE.Shape();w.moveTo(0,0);w.lineTo(q*0.6,0.42);w.quadraticCurveTo(q*0.46,0.14,q*0.5,-0.04);w.quadraticCurveTo(q*0.3,0.04,q*0.22,-0.14);w.lineTo(0,0);add(C,new THREE.ExtrudeGeometry(w,{depth:0.04,bevelEnabled:false}),suit,[q*0.1,0.36,-0.36],[1,1,1],[0,q*0.3,0]);});
+   for(const [y,z,k] of [[0.46,0.12,0.9],[0.45,-0.12,1.1],[0.3,-0.36,1],[0.05,-0.47,0.8]])add(head,cone(0.1,0.24,4),suit,[0,y+0.03,z],[0.4,k,k],[Math.atan2(z,y),0,0]);
+   tail([[0,0.02,-0.4,0.14],[0,-0.02,-0.55,0.11],[0,0.03,-0.69,0.08]],fur);add(C,cone(0.1,0.2,4),suit,[0,0.12,-0.79],[1,1,0.5],[-0.7,0,0]);}
+ ][ci]();
+ bakeColors(head);bakeColors(C);return {C,head};
 }
-
-/* ---------- 3D 캐릭터 모델 (GLB) ---------- */
-const CHAR_FILES=["bazzi","dao","uni","mos","dizni","marid","ethi","kephi"];
-const CHAR_GLB=[];let CHARS_READY=false;
-function loadCharModels(onDone){
- if(!THREE.GLTFLoader){onDone&&onDone();return;}
- const ld=new THREE.GLTFLoader();let left=CHAR_FILES.length;
- CHAR_FILES.forEach((n,i)=>ld.load("models/"+n+".glb",g=>{
-  const m=g.scene;m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.userData.sharedGLB=true;o.userData.keepSeparate=true;}});
-  CHAR_GLB[i]=m;if(--left===0&&onDone)onDone();
- },undefined,()=>{if(--left===0&&onDone)onDone();}));
-}
-const GLB_TINT=new Map();
-function recolorTex(tex,from,to){
- const img=tex.image,w=img.width,h=img.height,cv=document.createElement("canvas");cv.width=w;cv.height=h;
- const g=cv.getContext("2d");g.drawImage(img,0,0);const d=g.getImageData(0,0,w,h),a=d.data;
- const f=new THREE.Color(from),t=new THREE.Color(to),fr=f.r*255,fg=f.g*255,fb=f.b*255,dr=t.r*255-fr,dg=t.g*255-fg,db=t.b*255-fb;
- for(let i=0;i<a.length;i+=4){const x=a[i]-fr,y=a[i+1]-fg,z=a[i+2]-fb,dd=x*x+y*y+z*z;if(dd<6400){const k=dd<3600?1:1-(Math.sqrt(dd)-60)/20;a[i]+=dr*k;a[i+1]+=dg*k;a[i+2]+=db*k;}}
- g.putImageData(d,0,0);const nt=tex.clone();nt.image=cv;nt.needsUpdate=true;nt.userData={sharedAvatar:true};return nt;
-}
-function glbFor(ci,col){
- const base=CHAR_GLB[ci];if(!base||col<0||!PALETTE[col]||PALETTE[col].c.toLowerCase()===CHARS[ci].color.toLowerCase())return base;
- const key=ci+":"+col;if(GLB_TINT.has(key))return GLB_TINT.get(key);
- const m=base.clone();
- try{m.traverse(o=>{if(o.isMesh&&o.material&&o.material.map){o.material=o.material.clone();o.material.map=recolorTex(o.material.map,CHARS[ci].color,PALETTE[col].c);}});}catch(e){return base;}
- GLB_TINT.set(key,m);return m;
+// 부품을 한 덩어리로 합치고 색은 꼭짓점에 넣는다 (캐릭터 하나 = 몸 1개 + 머리 1개만 그리면 된다)
+function bakeColors(G){
+ const parts=G.children.filter(o=>o.isMesh),pos=[],nor=[],col=[];
+ for(const o of parts){o.updateMatrix();const g=(o.geometry.index?o.geometry.toNonIndexed():o.geometry).applyMatrix4(o.matrix),p=g.attributes.position,n=g.attributes.normal,c=o.material.color;
+  for(let i=0;i<p.array.length;i++){pos.push(p.array[i]);nor.push(n.array[i]);}for(let i=0;i<p.count;i++)col.push(c.r,c.g,c.b);G.remove(o);}
+ const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("normal",new THREE.Float32BufferAttribute(nor,3));g.setAttribute("color",new THREE.Float32BufferAttribute(col,3));
+ const m=new THREE.Mesh(g,new THREE.MeshPhongMaterial({vertexColors:true,shininess:18,specular:0x151515}));m.castShadow=true;G.add(m);
 }
 const SIL_MAT=new THREE.MeshLambertMaterial({color:0x8a93a6});
 function questionSprite(col){
@@ -1552,7 +1560,7 @@ function buildKartBody(kartIdx,M){
 }
 function makeKartMesh(kartIdx,charIdx,col=-1){
  const sil=charIdx<0;if(sil)charIdx=0;
- const k=KARTS[kartIdx],ch=Object.assign({},CHARS[charIdx],{color:charColor(charIdx,col)}),G=new THREE.Group(),body=new THREE.Group();G.add(body);
+ const k=KARTS[kartIdx],G=new THREE.Group(),body=new THREE.Group();G.add(body);
  const L=c=>new THREE.MeshLambertMaterial({color:c}), P=(c,s=40)=>new THREE.MeshPhongMaterial({color:c,shininess:s});
  const main=P(k.color,70),dark=L(0x2a2d36),light=P(0xf2f4f8,60),accent=P(new THREE.Color(k.color).offsetHSL(0,0,-0.18).getHex(),60);
  const add=(g,m,x,y,z,parent=body)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o;};
@@ -1573,59 +1581,8 @@ function makeKartMesh(kartIdx,charIdx,col=-1){
   piv.scale.set(sx,sr,sr); wheels.push(spin); if(z>0) steerP.push(piv);
  }
  let C,head;
- if(CHAR_GLB[charIdx]){
-  C=new THREE.Group();body.add(C);C.position.set(0,0.78,-0.42);
-  head=new THREE.Group();C.add(head);
-  const model=glbFor(charIdx,col).clone();model.scale.setScalar(1.1);head.add(model);
- } else {
- // 물풍선배틀 2D 원화(avatarSVG)에 맞춘 3D 캐릭터: 캐릭터색 후드 + 안쪽 얼굴 + 큰 세로 눈
- C=new THREE.Group();body.add(C);C.position.set(0,0.98,-0.38);
- const ci=charIdx,cc=new THREE.Color(ch.color),dkC=new THREE.Color(shade(ch.color,-47)),ltC=new THREE.Color(shade(ch.color,35)),lnC=new THREE.Color(shade(ch.color,-85));
- const T=c=>new THREE.MeshLambertMaterial({color:new THREE.Color(c).convertSRGBToLinear()});
- const mC=T(cc),mDk=T(dkC),mLt=T(ltC),mSkin=T(0xffe8d2),mHair=T(ci===0?0x814e3e:0x3e4a64),mW=T(0xffffff),mEye=new THREE.MeshPhongMaterial({color:new THREE.Color(0x193652).convertSRGBToLinear(),shininess:90}),mCheek=T(0xf4ad9b),mMouth=T(0xac6f57),mGem=T(0xc4f4ff),mLine=new THREE.MeshBasicMaterial({color:lnC.clone().convertSRGBToLinear(),side:THREE.BackSide});
- const S=(r,ws=18,hs=12)=>new THREE.SphereGeometry(r,ws,hs);
- const outl=(o,k=1.07)=>{const b=new THREE.Mesh(o.geometry,mLine);b.position.copy(o.position);b.rotation.copy(o.rotation);b.scale.copy(o.scale).multiplyScalar(k);o.parent.add(b);return o;};
- // 몸통: 캐릭터색 옷 + 밝은 배, 손은 핸들 위
- const torso=outl(add(S(0.27),mC,0,0.2,0,C));torso.scale.set(1.05,1.05,0.85);
- const belly=add(S(0.17,14,10),mLt,0,0.15,0.17,C);belly.scale.set(1,0.75,0.4);
- for(const s of [-1,1]){const arm=add(new THREE.CylinderGeometry(0.075,0.085,0.4,8),mC,s*0.24,0.22,0.22,C);arm.rotation.set(1.2,0,s*0.3);outl(add(S(0.1,12,10),mC,s*0.15,0.08,0.6,C),1.12);}
- // 머리: 후드(캐릭터색)가 얼굴을 감싼다
- head=new THREE.Group();head.position.set(0,0.74,0.02);C.add(head);
- const hood=outl(add(S(0.46,22,16),mC,0,0,0,head),1.05);hood.scale.set(1.05,1,0.95);
- const hl=add(S(0.2,12,8),mLt,-0.2,0.25,0.22,head);hl.scale.set(1,0.45,0.35);hl.rotation.z=0.6; // 후드 하이라이트
- const face=add(S(0.36,22,16),mSkin,0,-0.06,0.2,head);face.scale.set(1,1.02,0.62);
- // 앞머리: 이마를 덮는 짙은 머리 + 삐침
- const bang=add(new THREE.SphereGeometry(0.365,20,8,0,Math.PI*2,0,Math.PI*0.27),mHair,0,-0.06,0.19,head);bang.scale.set(1.02,1.03,0.63);bang.rotation.x=0.85;
- for(const [x,rz] of [[-0.17,0.25],[-0.02,0],[0.14,-0.2]]){const t=add(new THREE.ConeGeometry(0.06,0.12,6),mHair,x*1.1,0.1,0.42,head);t.rotation.set(-0.35,0,Math.PI+rz);}
- // 눈: 흰자(세로 타원) + 남색 눈동자 + 하이라이트
- for(const s of [-1,1]){
-  const w=add(S(0.075,14,10),mW,s*0.12,-0.09,0.41,head);w.scale.set(1.15,1.5,0.35);
-  const p=add(S(0.045,12,10),mEye,s*0.115,-0.11,0.43,head);p.scale.set(1.05,1.7,0.4);
-  add(S(0.016,6,5),mW,s*0.115-0.018,-0.05,0.45,head);
-  const ck=add(S(0.05,10,6),mCheek,s*0.22,-0.22,0.36,head);ck.scale.set(1.1,0.5,0.3);
- }
- const mouth=add(new THREE.TorusGeometry(0.035,0.01,5,10,Math.PI),mMouth,0.01,-0.24,0.42,head);mouth.rotation.z=Math.PI;
- add(S(0.055,12,10),mGem,0,-0.43,0.27,head); // 턱 아래 구슬
- // 캐릭터별 장식 (원화 기준)
- const ear=(m,x,y,r,z=-0.02)=>{const e=outl(add(S(r,14,10),m,x,y,z,head),1.1);e.scale.set(1,1,0.6);return e;};
- const cone=(m,x,y,z,r,h,rz,o=true)=>{const c=add(new THREE.ConeGeometry(r,h,10),m,x,y,z,head);c.rotation.z=rz;if(o)outl(c,1.1);return c;};
- if(ci===0){ear(mC,-0.38,0.32,0.15);ear(mC,0.38,0.32,0.15);}
- else if(ci===1){ // 다오: 뾰족한 후드 + 이마 챙
-  cone(mC,-0.24,0.4,0,0.14,0.22,0.5);cone(mC,0.24,0.4,0,0.14,0.22,-0.5);
-  const brim=add(new THREE.TorusGeometry(0.33,0.065,8,24,Math.PI),mC,0,0.14,0.13,head);brim.rotation.set(Math.PI/2-0.35,0,0);brim.scale.set(1.08,1,1);outl(brim,1.04);
-  const st=add(new THREE.TorusGeometry(0.3,0.018,6,16,Math.PI*0.45),mLt,0,0.17,0.17,head);st.rotation.set(Math.PI/2-0.35,0,Math.PI*0.5);
- }
- else if(ci===2){const l=new THREE.Group();l.position.set(0,0.47,0);head.add(l);add(new THREE.CylinderGeometry(0.02,0.025,0.1,6),T(0x91db67),0,0,0,l);for(const s of [-1,1]){const lf=add(S(0.09,10,8),T(0x91db67),s*0.08,0.06,0,l);lf.scale.set(1.3,0.5,0.7);lf.rotation.z=s*0.5;}}
- else if(ci===3){outl(add(new THREE.CylinderGeometry(0.16,0.2,0.16,16),mDk,0,0.5,-0.02,head),1.08);add(new THREE.CylinderGeometry(0.205,0.205,0.05,16),mLt,0,0.45,-0.02,head);
-  const gm=T(0x886a2d);for(const s of [-1,1]){const g=add(new THREE.TorusGeometry(0.085,0.012,6,16),gm,s*0.11,-0.08,0.44,head);g.scale.set(1.05,0.8,1);}add(new THREE.BoxGeometry(0.06,0.015,0.015),gm,0,-0.07,0.45,head);}
- else if(ci===4||ci===6){const inner=T(ci===4?0xfff4e6:0xffc6e0);for(const s of [-1,1]){cone(mC,s*0.3,0.42,-0.02,0.15,0.32,-s*0.35);cone(inner,s*0.295,0.4,0.06,0.07,0.17,-s*0.35,false);}
-  if(ci===6){const wk=T(0x6b4a8c);for(const s of [-1,1])for(const y of [-0.17,-0.22]){const b=add(new THREE.BoxGeometry(0.1,0.01,0.01),wk,s*0.3,y,0.32,head);b.rotation.y=-s*0.6;}}}
- else if(ci===5){for(const [x,y,r] of [[-0.2,0.4,0.13],[0,0.47,0.15],[0.2,0.4,0.13],[-0.36,0.27,0.1],[0.36,0.27,0.1]])outl(add(S(r,12,10),mW,x,y,-0.04,head),1.08);}
- else{for(const s of [-1,1]){ear(mDk,s*0.36,0.32,0.13);const i=add(S(0.07,10,8),mLt,s*0.36,0.32,0.06,head);i.scale.set(1,1,0.4);}
-  const band=add(new THREE.TorusGeometry(0.34,0.04,6,24,Math.PI),mDk,0,0.17,0.13,head);band.rotation.set(Math.PI/2-0.35,0,0);band.scale.set(1.08,1,1);add(S(0.035,8,6),T(0xffd84d),0,0.3,0.4,head);}
- }
+ {const R=buildRider(sil?-1:charIdx,charColor(charIdx,col));C=R.C;head=R.head;body.add(C);C.position.set(0,0.94,-0.38);}
  if(sil){C.traverse(o=>{if(o.isMesh)o.material=SIL_MAT;});const q=questionSprite(col);q.position.set(0,2.1,-0.4);body.add(q);}
- const driver=null;
 // 번호판 느낌 스트라이프
  if(kartIdx===0)add(new THREE.BoxGeometry(0.22,0.43,1.6),light,0,0.63,0.25).scale.set(1,1.01,1);
  // 부스터 불꽃
@@ -1634,16 +1591,9 @@ function makeKartMesh(kartIdx,charIdx,col=-1){
  const flames=[];for(const p of pipes){const f=new THREE.Group();const o=new THREE.Mesh(new THREE.ConeGeometry(0.16,1.1,10),flameM);o.rotation.x=-Math.PI/2;o.position.z=-0.55;f.add(o);const i=new THREE.Mesh(new THREE.ConeGeometry(0.08,0.6,8),flameIn);i.rotation.x=-Math.PI/2;i.position.z=-0.3;f.add(i);const fk=p.userData.flame||1;f.position.set(p.position.x,p.position.y,p.position.z-(p.userData.len||0.4)/2);f.children.forEach(q=>{q.scale.set(fk,1,fk);});f.visible=false;body.add(f);flames.push(f);}
  // 그림자 원
  const blob=new THREE.Mesh(new THREE.CircleGeometry(1.3,20),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.25,depthWrite:false}));blob.rotation.x=-Math.PI/2;blob.position.y=0.05;blob.scale.set(0.9,1.45,1);G.add(blob);
- G.userData={body,wheels,steerP,head,C,driver,charIdx,flames,flameM,spin:0,roll:0,pitch:0,yawVis:0};
+ G.userData={body,wheels,steerP,head,C,charIdx,flames,flameM,spin:0,roll:0,pitch:0,yawVis:0};
  mergeStaticParts(G);
  return G;
-}
-const DRIVER_POS=new THREE.Vector3();
-function updateDriver(m,camera){
- const u=m.userData;m.getWorldPosition(DRIVER_POS);
- const a=angDiff(Math.atan2(camera.position.x-DRIVER_POS.x,camera.position.z-DRIVER_POS.z),m.rotation.y);
- const dir=Math.abs(a)<Math.PI/4?"down":Math.abs(a)>Math.PI*.75?"up":a>0?"right":"left";
- u.driver.material.map=avatarTexture(u.charIdx,dir);
 }
 function updateKartMesh(m,r,dt,t){
  const u=m.userData,spd=speedOf(r);
@@ -1945,7 +1895,7 @@ function playStep(S,n,t,len){ // n = 16분음표 번호 (8마디 × 2번. 두 �
 }
 
 /* ---------- 메뉴 ---------- */
-function faceHTML(c,col=-1){return '<span class="face-svg">'+avatarSVG(c,"down",true,false,false,col)+'</span>';}
+function faceHTML(c,col=-1){return '<span class="face-svg">'+avatarSVG(c,col)+'</span>';}
 function charListHTML(){return CHARS.map((c,i)=>`<button class="chip" data-c="${i}">${faceHTML(i,SEL.color)}<span>${c.name}</span></button>`).join("")+`<button class="chip" data-c="-1"><span class="face rand" style="background:${PALETTE[SEL.color].c}">?</span><span>랜덤</span></button>`;}
 function buildMenu(){
  $("optMode").innerHTML=["개인전","팀전"].map((n,i)=>`<button data-v="${i}">${n}</button>`).join("");
@@ -2157,7 +2107,7 @@ function startRace(){
 function stepLoading(dt){
  phaseT+=dt;loadFrames++;
  // 로딩 화면이 한 번 그려진 뒤, 캐릭터 모델까지 준비되면 장면을 만든다
- if(loadFrames===3||(loadFrames>3&&!RACE_READY)){if(CHARS_READY||phaseT>8){buildRace();loadLineup(RACE.rs);RACE_READY=true;}}
+ if(loadFrames===3||(loadFrames>3&&!RACE_READY)){buildRace();loadLineup(RACE.rs);RACE_READY=true;}
  $("lBar").style.width=Math.min(RACE_READY?100:80,phaseT/CONFIG.flow.LOADING*100)+"%";
  if(RACE_READY&&phaseT>=CONFIG.flow.LOADING){RACE_READY=false;startIntro();return;}
  renderPreview(dt);
@@ -2276,7 +2226,7 @@ function updateHeadMsg(){const p=RACE.rs[0],h=$("hHead");if(!h.dataset.t)return;
 // 레이스 시작 때 한 번: 왼쪽 아래 캐릭터 카드
 function prepHUD(){
  const p=RACE.rs[0];$("hCard").style.setProperty("--cc",charColor(p.char,p.color));
- $("hCard").innerHTML=avatarSVG(p.char,"down",true,false,false,p.color)+"<b>"+CHARS[p.char].name+"</b><em id=\"hRear\"></em>";$("hCard").classList.remove("rear");REAR.r=null;REAR.txt="";
+ $("hCard").innerHTML=avatarSVG(p.char,p.color)+"<b>"+CHARS[p.char].name+"</b><em id=\"hRear\"></em>";$("hCard").classList.remove("rear");REAR.r=null;REAR.txt="";
  attackT=0;hudTick=1;
 }
 let hudTick=0;
@@ -2357,10 +2307,7 @@ const PD={scene:null,cam:null,figs:[],conf:null};
 function clearPodium(){if(PD.scene){PD.scene.traverse(o=>{if(o.shadow&&o.shadow.map){o.shadow.map.dispose();o.shadow.map=null;}});disposeObjects([...PD.scene.children]);}PD.scene=null;PD.figs=[];PD.conf=null;}
 // 카트 없이 서 있는 캐릭터. 발밑이 y=0에 오도록 맞춘다
 function makeFigure(ci,col){
- const G=new THREE.Group(),base=glbFor(ci,col);
- if(!base){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:avatarTexture(ci,"down"),transparent:true}));s.scale.set(1.4,1.73,1);s.position.y=0.86;G.add(s);return G;}
- const m=base.clone();G.add(m);const b=new THREE.Box3().setFromObject(m),k=1.7/(b.max.y-b.min.y);
- m.scale.multiplyScalar(k);m.position.set(m.position.x-(b.min.x+b.max.x)/2*k,m.position.y-b.min.y*k,m.position.z-(b.min.z+b.max.z)/2*k);return G;
+ const G=new THREE.Group(),{C}=buildRider(ci,charColor(ci,col),true);C.scale.setScalar(1.15);C.position.y=0.4;G.add(C);mergeStaticParts(G);return G;
 }
 function buildPodium(top){
  clearPodium();const S=PD.scene=new THREE.Scene();
@@ -2474,7 +2421,7 @@ function frame(now){
 /* ---------- 시작 ---------- */
 function boot(){
  if(!window.THREE){$("loading").textContent="3D 엔진을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.";return;}
- initGfx($("gl")); initPreview(); loadCharModels(()=>{CHARS_READY=true;if(STATE==="menu"){PV.key="";refreshMenu();}}); pickRandChar();
+ initGfx($("gl")); initPreview(); pickRandChar();
  buildMenu(); hide("loading");
  requestAnimationFrame(frame);
 }

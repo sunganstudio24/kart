@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
 const THREE=require(process.env.THREE_JS||'three');
-function api(html){const src=html.split('<script>')[1].split('</script>')[0];return vm.runInNewContext(src.slice(0,src.indexOf('/* ===================== APP:'))+';GFX.camera=new THREE.PerspectiveCamera();({makeKartMesh,updateKartMesh,makeRacer,buildTrack,TRACKS,KARTS,CHARS,PHYS,DIFFS,stepRacer})',{THREE,Math,document:{createElement:()=>({})},Image:class {}});}
+function api(html){const src=html.split('<script>')[1].split('</script>')[0];return vm.runInNewContext(src.slice(0,src.indexOf('/* ===================== APP:'))+';GFX.camera=new THREE.PerspectiveCamera();({buildRider:typeof buildRider==="undefined"?null:buildRider,makeKartMesh,updateKartMesh,makeRacer,buildTrack,TRACKS,KARTS,CHARS,PHYS,DIFFS,stepRacer})',{THREE,Math,document:{createElement:()=>({})},Image:class {}});}
 const before=api(require('child_process').execFileSync('git',['show','1e357552b36bb500b5f67b7f5e9d3c64a3421b9f:index.html'],{encoding:'utf8'})),after=api(fs.readFileSync('index.html','utf8'));
 // 루키 R1(0번)은 처음 모양 그대로, 나머지 5대는 서로 다른 모양. Character artwork is intentionally replaced.
 function stats(mesh){mesh.updateMatrixWorld(true);const groups={};mesh.traverse(o=>{if(!o.isMesh)return;for(let p=o;p;p=p.parent)if(p===mesh.userData.C)return;const m=o.material,key=[m.type,m.color.getHex(),m.shininess,m.opacity,m.transparent,m.blending].join(':');const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry;const p=g.attributes.position;const data=groups[key]||(groups[key]={n:0,sum:[0,0,0],sq:[0,0,0],bounds:[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity]});for(let i=0;i<p.count;i++){const v=new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).toArray();data.n++;for(let j=0;j<3;j++){data.sum[j]+=v[j];data.sq[j]+=v[j]*v[j];data.bounds[j]=Math.min(data.bounds[j],v[j]);data.bounds[j+3]=Math.max(data.bounds[j+3],v[j]);}}});return groups;}
@@ -21,4 +21,7 @@ const shapes=[];for(let kart=0;kart<6;kart++){
  const s=box.getSize(new THREE.Vector3());shapes.push([s.x,s.y,s.z]);
 }
 for(let i=0;i<6;i++)for(let j=0;j<i;j++)assert(shapes[i].some((v,k)=>Math.abs(v-shapes[j][k])>0.05),`kart ${i} looks like ${j}`);
-console.log('PASS 6 distinct kart bodies within size limits');
+console.log('PASS 6 distinct kart bodies within size limits');
+const riders=new Set();for(let c=0;c<8;c++){const m=after.makeKartMesh(0,c);let n=0;m.userData.C.traverse(o=>{if(o.isMesh){n+=o.geometry.attributes.position.count;for(const v of o.geometry.attributes.position.array)if(!Number.isFinite(v))throw new Error('NaN rider '+c);}});riders.add(n);}
+assert.equal(riders.size,8);const s1=after.buildRider(-1,"#888888");assert(s1.head.children.length===1);
+console.log('PASS 8 distinct riders and a plain silhouette for random');

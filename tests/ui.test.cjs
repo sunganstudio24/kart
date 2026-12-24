@@ -7,9 +7,10 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-webgl','--ignore-gpu-blocklist']});
  try{const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   const state=s=>page.waitForFunction(s=>STATE===s,s,{timeout:30000});
-  await page.goto('http://127.0.0.1:'+server.address().port+'/');await page.waitForFunction(()=>document.getElementById('loading').classList.contains('hide')&&CHARS_READY,{},{timeout:30000});
+  await page.goto('http://127.0.0.1:'+server.address().port+'/');await page.waitForFunction(()=>document.getElementById('loading').classList.contains('hide'),{},{timeout:30000});
   await page.evaluate(()=>{CONFIG.flow.LOADING=.2;CONFIG.flow.INTRO=.4;}); // 대기 시간만 짧게
   await page.click('#enterBtn');await page.click('#charList [data-c="-1"]');
+  assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#charList [data-c] span:last-child')].map(e=>e.textContent)),[...await page.evaluate(()=>CHARS.map(c=>c.name)),'랜덤']);
   // 랜덤 캐릭터: 대기실에서는 누구인지 숨기고, 로딩 화면의 캐릭터 = 실제, 연속 중복 없음
   let prev=-1;for(let i=0;i<5;i++){
    const room=await page.evaluate(()=>({key:PV.key,name:document.querySelector('.pslot.me .nm').textContent}));assert.equal(room.key.split(':')[1],'-1');assert.equal(room.name,'랜덤');
@@ -40,8 +41,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   assert.equal(await page.textContent('#rRank'),'RETIRE');assert.equal(await page.locator('#rTable tr').count(),9);await state('menu');
   assert.deepEqual(await page.evaluate(()=>[RACE,MESHES.length,TAGS.length,INSTFX.length,GFX.world,PD.scene]),[null,0,0,0,null,null]);console.log('PASS retire, end message, result, automatic return and cleanup');
   // 반복해도 그래픽 리소스가 쌓이지 않음 (tint: 캐릭터×색 최대 64개까지 재사용하는 기존 캐시)
-  const mem=[];for(let i=0;i<4;i++){await page.evaluate(()=>{CONFIG.flow.RESULT=9;startRace();});await state('race');await page.evaluate(()=>{showResult();});await page.waitForTimeout(150);await page.evaluate(()=>toMenu());await page.waitForTimeout(100);mem.push(await page.evaluate(()=>({...GFX.renderer.info.memory,tint:GLB_TINT.size})));}
-  assert(mem[3].geometries<=mem[1].geometries+2&&mem[3].textures-mem[3].tint<=mem[0].textures-mem[0].tint+2,JSON.stringify(mem));console.log('PASS resources stay bounded',JSON.stringify(mem));
+  const mem=[];for(let i=0;i<4;i++){await page.evaluate(()=>{CONFIG.flow.RESULT=9;startRace();});await state('race');await page.evaluate(()=>{showResult();});await page.waitForTimeout(150);await page.evaluate(()=>toMenu());await page.waitForTimeout(100);mem.push(await page.evaluate(()=>({...GFX.renderer.info.memory})));}
+  assert(mem[3].geometries<=mem[1].geometries+2&&mem[3].textures<=mem[0].textures+2,JSON.stringify(mem));console.log('PASS resources stay bounded',JSON.stringify(mem));
   assert.deepEqual(errors,[]);
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

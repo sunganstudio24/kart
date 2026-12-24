@@ -3,7 +3,7 @@ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const script=html.split('<script>')[1].split('</script>')[0];new vm.Script(script);
 const source=script.slice(0,script.indexOf('//{TRACKS'));
 let seed=42;const math=Object.create(Math);math.random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
-const a=vm.runInNewContext(source+';({TRACKS,KARTS,CHARS,DIFFS,PHYS,buildTrack,makeRace,makeRacer,stepRace,stepRacer,updateProgress,respawn,collideRacers,botThink,speedOf,CONFIG,KMH,locate,wallOver})',{Math:math});
+const a=vm.runInNewContext(source+';({TRACKS,KARTS,CHARS,DIFFS,PHYS,buildTrack,makeRace,makeRacer,stepRace,stepRacer,updateProgress,respawn,collideRacers,botThink,speedOf,CONFIG,KMH,locate,wallOver,avatarSVG})',{Math:math});
 let passed=0;function test(name,fn){fn();passed++;console.log('PASS',name);}
 for(let track=0;track<3;track++)for(let laps=1;laps<=3;laps++)test(`ordered checkpoints / reverse / records track=${track} laps=${laps}`,()=>{
  const T=a.buildTrack(a.TRACKS[track]),r=a.makeRacer(T,0,0,0,0,false,0);let t=0;
@@ -90,6 +90,11 @@ for(let track=0;track<3;track++)test('shortcut track='+track+': walls hold, roug
  for(const D of a.DIFFS)D._cut=D.cut,D.cut=1;const R=a.makeRace(track,2,{kart:0,char:0},0,3);R.rs[0].autoPilot=true;R.rs[0].diff=3;R.started=true;let used=0,was=0,n=0;
  while(!R.over&&n++<120*150){a.stepRace(R,1/120,{});const q=R.rs[0].br;if(q&&!was)used++;was=q;}for(const D of a.DIFFS)D.cut=D._cut;
  assert(R.rs[0].finished);assert.equal(R.rs[0].lapTimes.length,2);assert(used>=2,'used '+used);
+});
+test('eight original racers: no names, art or model files from another game',()=>{
+ assert.equal(a.CHARS.length,8);for(const k of ['name','kind','fur'])assert.equal(new Set(a.CHARS.map(c=>c[k])).size,8,k);
+ for(const w of ['\uBC30\uCC0C','\uB2E4\uC624','\uB514\uC9C0\uB2C8','\uC6B0\uB2C8','\uBAA8\uC2A4','\uB9C8\uB9AC\uB4DC','\uC5D0\uB760','\uCF00\uD53C','.glb','GLTFLoader'])assert(!html.includes(w),w);assert(!fs.existsSync(path.join(__dirname,'../models')));
+ const art=a.CHARS.map((_,i)=>a.avatarSVG(i,0));assert.equal(new Set(art).size,8);for(const s of art)assert(s.startsWith('<svg')&&s.endsWith('</svg>')&&!/undefined|NaN/.test(s));
 });
 test('every track has a ramp, a boost pad and a shortcut, and they do not overlap the start line',()=>{for(const t of a.TRACKS){const T=a.buildTrack(t);assert(T.ramps.length&&T.pads.length&&T.cuts.length,t.id);assert(!T.rampOf[0]&&!T.padOf[0]);}});
 console.log(`${passed} regression tests passed`);
