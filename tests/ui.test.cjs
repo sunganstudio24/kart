@@ -23,6 +23,13 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await page.keyboard.down('ShiftLeft');await page.keyboard.down('ShiftRight');await page.keyboard.up('ShiftLeft');assert.equal(await page.evaluate(()=>KEYS.drift),1);await page.keyboard.up('ShiftRight');assert.equal(await page.evaluate(()=>KEYS.drift),0);
   await page.evaluate(()=>dispatchEvent(new Event('blur')));assert.equal(await page.evaluate(()=>STATE),'paused');
   await page.click('#pRestart');await state('race');console.log('PASS pause, focus loss, overlapping keys, restart from pause');
+  // 부스터 칸은 가진 개수만큼 켜지고, 음악은 출발 뒤 맵 음악으로 바뀐다
+  if(await page.evaluate(()=>STATE==='paused'))await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>STATE==='race'&&RACE.started,{},{timeout:15000});
+  for(const n of [0,1,2]){await page.evaluate(n=>{RACE.rs[0].boosts=n;},n);await page.waitForFunction(n=>document.querySelectorAll('.islot.on').length===n&&document.getElementById('item0').classList.contains('on')===n>0,n,{timeout:3000});}
+  assert.equal(await page.evaluate(()=>wantedSong()),await page.evaluate(()=>RACE.T.def.id));await page.keyboard.press('n');assert.equal(await page.evaluate(()=>wantedSong()),'');await page.keyboard.press('n');
+  assert(await page.evaluate(()=>Object.values(SONGS).every(S=>S.chords.length===8&&S.mel.length===8&&S.mel.every(m=>/^[0-9a-f.-]{8}$/.test(m)))));
+  console.log('PASS booster slots follow the stock, music follows the track and can be turned off');
   // HUD 겹침
   for(const [width,height] of [[1280,720],[1920,1080]]){await page.setViewportSize({width,height});await page.waitForTimeout(250);
    assert.deepEqual(await page.evaluate(()=>{const b=[...document.querySelectorAll('#hud [data-hud]')].map(e=>e.getBoundingClientRect()),bad=[];b.forEach((a,i)=>{if(a.left<0||a.top<0||a.right>innerWidth||a.bottom>innerHeight)bad.push(i);b.slice(i+1).forEach((c,j)=>{if(a.left<c.right&&c.left<a.right&&a.top<c.bottom&&c.top<a.bottom)bad.push([i,i+1+j]);});});return bad;}),[]);}

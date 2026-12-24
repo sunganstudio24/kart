@@ -3,7 +3,7 @@ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const script=html.split('<script>')[1].split('</script>')[0];new vm.Script(script);
 const source=script.slice(0,script.indexOf('//{TRACKS'));
 let seed=42;const math=Object.create(Math);math.random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
-const a=vm.runInNewContext(source+';({TRACKS,KARTS,CHARS,DIFFS,PHYS,buildTrack,makeRace,makeRacer,stepRace,stepRacer,updateProgress,respawn,collideRacers,botThink,speedOf,CONFIG,KMH})',{Math:math});
+const a=vm.runInNewContext(source+';({TRACKS,KARTS,CHARS,DIFFS,PHYS,buildTrack,makeRace,makeRacer,stepRace,stepRacer,updateProgress,respawn,collideRacers,botThink,speedOf,CONFIG,KMH,locate,wallOver})',{Math:math});
 let passed=0;function test(name,fn){fn();passed++;console.log('PASS',name);}
 for(let track=0;track<3;track++)for(let laps=1;laps<=3;laps++)test(`ordered checkpoints / reverse / records track=${track} laps=${laps}`,()=>{
  const T=a.buildTrack(a.TRACKS[track]),r=a.makeRacer(T,0,0,0,0,false,0);let t=0;
@@ -70,6 +70,28 @@ test('boost pad raises top speed for a short time, only when driven over',()=>{
   if(off===0)assert(top>a.CONFIG.speed.TOP[0]*1.1,`pad top ${top}`);else assert(top<a.CONFIG.speed.TOP[0]+1,`missed pad top ${top}`);}
 });
 test('respawn clears jump and pad state',()=>{const R=a.makeRace(1,1,{kart:0,char:0},1,2),r=R.rs[0];Object.assign(r,{air:true,vy:3,airDrift:1,rampOn:1,padT:.5});a.respawn(r,R.T);for(const k of ['vy','airDrift','rampOn','padT'])assert.equal(r[k],0,k);assert.equal(r.air,false);});
+// 지름길 (맵마다 1개)
+function onCut(track,b,boost,seconds,lat=0){const T=a.buildTrack(a.TRACKS[track]),C=T.cuts[0],r=a.makeRacer(T,0,0,0,0,false,0);
+ Object.assign(r,{x:C.x[b]-C.tz[b]*lat,z:C.z[b]+C.tx[b]*lat,y:C.y[b],idx:C.map[b],br:1,bi:b,h:Math.atan2(C.tx[b],C.tz[b])});r.vx=Math.sin(r.h)*r.k.vmax;r.vz=Math.cos(r.h)*r.k.vmax;if(boost)r.boostT=9;
+ for(let n=0;n<120*seconds;n++){Object.assign(r.inp,{up:1});a.stepRacer(r,1/120,{T,started:true});}return {T,C,r};}
+for(let track=0;track<3;track++)test('shortcut track='+track+': shorter, joined to the road, monotonic progress',()=>{
+ const T=a.buildTrack(a.TRACKS[track]),C=T.cuts[0];assert(C.L<(C.i1-C.i0)*T.step-25);assert(C.e0>3&&C.e1<C.N-4&&C.e1-C.e0>20);
+ for(let i=1;i<C.N;i++){assert(C.map[i]>=C.map[i-1]);assert(Math.abs(C.y[i]-C.y[i-1])<0.2,'step in height');}
+ for(const i of [0,C.N-1])assert(Math.abs(a.wallOver(T,C.map[i],C.x[i],C.z[i]).lat)<T.w[C.map[i]]/2-a.PHYS.R);
+ // 큰길 가운데는 어디서도 지름길로 잡히지 않는다
+ const r=a.makeRacer(T,0,0,0,0,false,0);for(let i=0;i<T.N;i++){Object.assign(r,{x:T.x[i],z:T.z[i],idx:i,br:0});a.locate(T,r);assert.equal(r.br,0);}
+});
+for(let track=0;track<3;track++)test('shortcut track='+track+': walls hold, rough without booster, laps still count',()=>{
+ const mid=T=>T.cuts[0].N>>1,T0=a.buildTrack(a.TRACKS[track]),b=mid(T0);
+ const slow=onCut(track,b,false,.6),fast=onCut(track,b,true,.4);assert(slow.r.br===1&&a.speedOf(slow.r)<slow.r.k.vmax*.995);assert(a.speedOf(fast.r)>fast.r.k.vmax);
+ const {T,C,r}=onCut(track,b,false,.05);r.h+=.6;for(let n=0;n<60;n++){Object.assign(r.inp,{up:1});a.stepRacer(r,1/120,{T,started:true});const o=r.br?a.wallOver(C,r.bi,r.x,r.z):a.wallOver(T,r.idx,r.x,r.z);assert(o.over<0.05,'through the wall '+o.over);}
+ a.respawn(r,T);assert.equal(a.speedOf(r),0);
+ // 매 바퀴 지름길로만 달려도 바퀴 수가 정확하다
+ for(const D of a.DIFFS)D._cut=D.cut,D.cut=1;const R=a.makeRace(track,2,{kart:0,char:0},0,3);R.rs[0].autoPilot=true;R.rs[0].diff=3;R.started=true;let used=0,was=0,n=0;
+ while(!R.over&&n++<120*150){a.stepRace(R,1/120,{});const q=R.rs[0].br;if(q&&!was)used++;was=q;}for(const D of a.DIFFS)D.cut=D._cut;
+ assert(R.rs[0].finished);assert.equal(R.rs[0].lapTimes.length,2);assert(used>=2,'used '+used);
+});
+test('every track has a ramp, a boost pad and a shortcut, and they do not overlap the start line',()=>{for(const t of a.TRACKS){const T=a.buildTrack(t);assert(T.ramps.length&&T.pads.length&&T.cuts.length,t.id);assert(!T.rampOf[0]&&!T.padOf[0]);}});
 console.log(`${passed} regression tests passed`);
 if(process.argv.includes('--simulate')){const rows=[];
  for(let track=0;track<3;track++)for(let diff=0;diff<5;diff++)for(const bots of [1,3,5,7])for(const laps of [1,2,3]){
