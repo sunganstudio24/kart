@@ -49,6 +49,26 @@ for(let kart=0;kart<a.KARTS.length;kart++)test('drift entry, deceleration and in
  assert(d.rows.every(x=>x.v<=v0+.01));assert(d.at(d.end+1).v>v0-1.5);
  const no=driftRun(kart,1.2,false);assert.equal(no.insts,0);assert(no.at(d.end+.5).v<d.at(d.end+.5).v-10);
 });
+// 드리프트 연결·커팅: keys(t)가 입력을 정하고, 넓은 가상 트랙에서 물리만 확인
+function keyRun(keys,sec){
+ const N=4000,f=v=>new Float32Array(N).fill(v),T={N,step:1.5,L:6000,x:f(0),z:Float32Array.from({length:N},(_,i)=>i*1.5),y:f(0),w:f(1e5),tx:f(0),tz:f(1),cur:f(0),lcur:f(0),line:f(0)};
+ const r=a.makeRacer(T,0,0,0,0,false,0),rows=[];Object.assign(r,{x:0,z:1500,idx:1000,h:0,vx:0,vz:r.k.vmax});let last=0;
+ for(let n=0;n<120*sec;n++){const t=n/120;Object.assign(r.inp,{up:1,down:0,left:0,right:0,drift:0,boost:0},keys(t,r));a.stepRacer(r,1/120,{T,started:true});
+  let b=r.h+r.bodyA-Math.atan2(r.vx,r.vz);b=Math.atan2(Math.sin(b),Math.cos(b))*180/Math.PI;rows.push({t,dir:r.dDir,win:r.instWin,step:Math.abs(b-last)*2});last=b;}
+ return {r,rows};
+}
+test('opposite arrow + Shift chains straight into the other drift without snapping',()=>{
+ const {r,rows}=keyRun(t=>t<.8?{left:1,drift:t<.77}:t<1.6?{right:1,drift:1}:{},3);
+ assert.equal(r.stats.drifts,2);assert.equal(r.stats.chains,1);assert.equal(r.stats.cuts,0);
+ const i=rows.findIndex(x=>x.dir===1);assert(rows[i].t<.82&&rows[i-1].dir===-1&&rows[i].win>.2);assert(Math.max(...rows.map(x=>x.step))<3);
+});
+test('cut is a short opposite tap without Shift; holding it is only counter-steer',()=>{
+ const run=d=>keyRun(t=>t<.6?{left:1,drift:1}:t>=.7&&t<.7+d?{right:1}:{},1.2).r.stats;
+ assert.equal(run(.08).cuts,1);assert.equal(run(.4).cuts,0);assert.equal(keyRun(t=>t<.8?{left:t<.7,right:t>=.7,drift:1}:{drift:1},1.2).r.stats.cuts,0);
+});
+test('a new drift starts with one press right after the previous one ends',()=>{
+ let end=0;const {r}=keyRun((t,r)=>{if(t<.8)return {left:1,drift:1};if(!r.drifting&&!end)end=t;return end&&t>end+.05?{right:1,drift:1}:{};},2.5);assert.equal(r.stats.drifts,2);assert(r.stats.chains===undefined);
+});
 test('long drift falls to about 141 km/h and no further',()=>{const d=driftRun(0,4,true);assert(Math.abs(d.at(2.2).v-141)<9,d.at(2.2).v);assert(Math.min(...d.rows.slice(0,480).map(x=>x.v))>138);});
 test('instant boost is ignored after the 0.25 s window',()=>{const T=a.buildTrack(a.TRACKS[0]),r=a.makeRacer(T,0,0,0,0,false,0);r.instWin=.25;r.instCharges=1;r.vz=20;for(let i=0;i<32;i++){r.inp.up=0;a.stepRacer(r,1/120,{T,started:true});}r.inp.up=1;a.stepRacer(r,1/120,{T,started:true});assert.equal(r.stats.insts,0);});
 test('gauge boosters stay within 280-349 km/h and above normal top speed',()=>{for(const k of a.KARTS){const v=k.vmax*k.bPow*a.CONFIG.speed.KMH_PER_MS;assert(v>=280&&v<=349,k.name+v);assert(k.iGain>=35&&k.iGain<=50);}});

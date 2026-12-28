@@ -306,7 +306,8 @@ kbd{display:inline-block;min-width:34px;padding:4px 9px;border-radius:8px;backgr
  <div class="tech">
   <div><b>드리프트</b>방향키를 누른 채 Shift. 길게 누르면 깊게 미끄러지고, 미끄러진 만큼 부스터 게이지가 차요. 게이지가 다 차면 부스터 1개 (최대 2개).</div>
   <div><b>순간 부스터</b>드리프트가 끝나는 순간 ↑를 떼었다가 다시 누르기. 0.25초 안에 눌러야 해요. 드리프트로 잃은 속도를 되찾아 줘요.</div>
-  <div><b>커팅</b>드리프트 중에 반대 방향키 + Shift를 짧게. 자세를 바로잡으면서 순간 부스터를 2번 쓸 수 있어요.</div>
+  <div><b>드리프트 연결</b>드리프트 중에 반대 방향키 + Shift. 끊지 않고 바로 반대쪽 드리프트로 넘어가요. S자 코너에서 쓰세요.</div>
+  <div><b>커팅</b>드리프트 중 Shift는 놓고 반대 방향키만 톡. 자세를 바로잡으면서 순간 부스터를 2번 쓸 수 있어요.</div>
   <div><b>톡톡이 (끌기)</b>드리프트 중 Shift는 놓고 같은 방향키를 톡톡 두드리기. 미끄러짐을 유지하면서 속도가 덜 줄어요.</div>
   <div><b>연타 드리프트</b>드리프트 → 끝나자마자 다시 드리프트하면서 ↑ 다시 누르기를 반복. 순간 부스터가 계속 이어져요.</div>
   <div><b>출발 부스터</b>카운트다운이 끝나기 직전(GO 0.25초 전)에 ↑. 너무 일찍 누르면 실패해요.</div>
@@ -410,6 +411,16 @@ const CONFIG={
   CUT_T:0.45,            // 커팅·강한 벽 충돌로 자세가 바로잡힐 때 화면 속 차체가 따라오는 시간(초)
   EXIT_GRIP_T:0.35,      // 드리프트가 끝난 뒤 접지력이 돌아오는 시간(초)
   ROLL_SMOOTH:14,        // 차체 좌우 기울기(1/초)
+  // ── 드리프트 연결(드리프트 중 반대 방향키 + Shift) ──
+  FWD_MIN:0.4,           // 새 드리프트를 시작할 수 있는 차체·진행 방향 일치도(cos). 1 = 똑바로, 0.4 ≈ 66°까지 허용
+  CHAIN_T:0.5,           // 드리프트가 끝난 뒤 이 시간 동안은 위 조건 없이 새 드리프트 허용(초)
+  CHAIN_MIN_T:0.12,      // 드리프트를 시작하고 이 시간이 지나야 반대쪽으로 연결 가능(초)
+  CHAIN_KEY_T:0.15,      // Shift를 방향키보다 이만큼 먼저 눌러도 연결로 인정(초)
+  CHAIN_RATE:175,        // 반대편으로 넘어가는 차체 회전의 최대 속도(°/초). 넘길 각도가 크면 ENTRY_T보다 길어진다. 크게 하면 더 빠르게 휙 넘어간다
+  // ── 커팅(Shift를 놓은 채 반대 방향키만 톡) ──
+  CUT_MIN_T:0.12,        // 드리프트를 시작하고 이 시간이 지나야 커팅 가능(초)
+  CUT_TAP_T:0.18,        // 이 시간 안에 눌렀다 떼면 "톡"으로 인정. 더 오래 누르면 그냥 역조향(초)
+  CUT_KEEP:0.35,         // 커팅 직후 남는 미끄러짐 각도 비율
  },
  inst:{                  // 순간부스터(순부) : 드리프트로 잃은 속도를 되찾는 용도
   WINDOW:0.25,           // 드리프트가 끝난 뒤 입력을 받아주는 시간
@@ -423,6 +434,9 @@ const CONFIG={
   MIN_TURN:28,           // 이 각도(°)보다 많이 꺾이는 코너에서만
   LOOK_T:0.9,            // 남은 회전을 재는 앞 거리(초)
   RELEASE:36,            // 남은 회전이 이 각도(°) 아래면 키를 놓음
+  CHAIN_TURN:28,         // 반대쪽으로 이 각도(°)보다 많이 꺾이는 S자에서 드리프트 연결
+  CHAIN_MIN_T:0.3,       // 봇이 연결을 쓰기 전 최소 드리프트 시간(초)
+  CUT_HOLD:0.07,         // 봇이 커팅할 때 반대 방향키를 누르는 시간(초)
  },
  boost:{                 // 게이지 부스터 (순부와 별개)
   TOP:[295,308,292,313,288,304, 300,299,298,303,312,292], // 부스터 최고속
@@ -748,7 +762,7 @@ function makeRacer(T,id,kartIdx,charIdx,slot,isBot,diff){
   inp:{up:0,down:0,left:0,right:0,drift:0,boost:0}, prevInp:{up:0,down:0,left:0,right:0,drift:0,boost:0},
   // 상태
   drifting:false, dDir:0, driftT:0, slip:0, recoverT:0,
-  gauge:0, boosts:0, boostT:0, instT:0, instWin:0, instCharges:0, instV:0, instRec:0, slipA:0, slipV:0, tScale:1, exitT:0, bodyA:0, bodyA0:0, bodyT:0, slip0:0, entry:false, cutFlag:false, tapT:0, tapGrip:0, startBoost:false,
+  gauge:0, boosts:0, boostT:0, instT:0, instWin:0, instCharges:0, instV:0, instRec:0, slipA:0, slipV:0, tScale:1, exitT:0, bodyA:0, bodyA0:0, bodyT:0, slip0:0, entry:false, entryT:0.5, turnOff:0, chainT:0, shiftT:0, cutTap:0, cutFlag:false, tapT:0, tapGrip:0, startBoost:false,
   wallT:0, lastWall:0, wrong:0, bump:0, fx:{drift:0,inst:0,cut:0,tap:0,boost:0,gaugeFull:0,start:0},
   air:false, vy:0, airT:0, airDrift:0, rampOn:0, padT:0, br:0, bi:0, // br = 지름길 번호+1 (0이면 큰길)
   bot:{lane:(Math.random()-0.5)*0.3, think:0, err:0, errT:0, wantInst:false, instDelay:0, boostHold:0, driftHold:0},
@@ -783,18 +797,34 @@ function stepRacer(r,dt,ctx){
  if(pressed(r,"up")&&r.instWin>0&&r.instCharges>0){
   r.instCharges--; r.instT=CONFIG.inst.TIME; r.instV=k.iGain/KMH; r.instRec=0; r.instWin=r.instCharges>0?CONFIG.inst.WINDOW:0; r.fx.inst=1; r.stats.insts++;
  }
- /* --- 드리프트 시작 / 커팅 --- */
- if(pressed(r,"drift")){
-  // 공중: 방향키와 함께 드리프트를 누르고 착지까지 버티면 착지 드리프트
-  if(r.air){ if(!r.drifting&&steer!==0) r.airDrift=steer; }
-  else if(r.drifting&&steer!==0&&steer===-r.dDir&&r.driftT>0.12){
-   endDrift(r,true); r.fx.cut=1; r.stats.cuts++;
-   snapHeading(r,course+angDiff(r.h,course)*0.35);  // 자세 바로잡기: 미끄러진 각도 65% 정리
-  } else if(!r.drifting&&steer!==0&&spd>9&&fwdNow>0.7){
-   r.drifting=true; r.dDir=steer; r.driftT=0; r.stats.drifts++; r.fx.drift=1;
-   r.slipA=r.slip0=Math.max(0,Math.min(CONFIG.drift.ANGLE*DEG,-r.dDir*angDiff(r.h,course))); r.entry=true; r.instRec=0; r.slipV=0; r.tScale=1; r.exitT=0;
+ /* --- 드리프트 시작 / 연결 / 커팅 --- */
+ const DC=CONFIG.drift;
+ if(r.air){
+  // 공중: 방향키와 함께 드리프트를 누르고 착지까지 버티면 착지 드리프트. 연결·커팅은 땅에서만
+  if(pressed(r,"drift")&&!r.drifting&&steer!==0) r.airDrift=steer;
+  r.shiftT=0; r.cutTap=0;
+ } else {
+  // Shift를 새로 누른 순간. 드리프트 중이거나 막 끝났을 때는 방향키보다 조금 먼저 눌러도 기억해 둔다
+  if(pressed(r,"drift")) r.shiftT=DC.CHAIN_KEY_T; else if(!r.drifting&&r.chainT<=0) r.shiftT=0;
+  if(r.shiftT>0&&steer!==0&&spd>9){
+   const chain=r.drifting&&steer===-r.dDir&&r.driftT>DC.CHAIN_MIN_T;
+   if(chain||(!r.drifting&&(r.chainT>0||fwdNow>DC.FWD_MIN))){
+    if(chain){ r.instWin=CONFIG.inst.WINDOW; r.instCharges=1; } // 이전 드리프트 몫의 순부 1회
+    startDrift(r,steer,course,chain);
+   }
+  }
+  // 커팅: Shift를 놓은 채 반대 방향키만 톡 (눌렀다가 CUT_TAP_T 안에 뗌)
+  if(r.drifting){
+   const ck=r.dDir>0?"left":"right";
+   if(inp.drift||r.shiftT>0) r.cutTap=0;
+   else if(pressed(r,ck)&&r.driftT>DC.CUT_MIN_T) r.cutTap=DC.CUT_TAP_T;
+   else if(r.cutTap>0&&!inp[ck]){
+    endDrift(r,true); r.fx.cut=1; r.stats.cuts++;
+    snapHeading(r,course+angDiff(r.h,course)*DC.CUT_KEEP);  // 자세 바로잡기
+   }
   }
  }
+ r.shiftT=Math.max(0,r.shiftT-dt); r.cutTap=Math.max(0,r.cutTap-dt); r.chainT=Math.max(0,r.chainT-dt);
 
  // 순부 회복: GAIN_T 동안 iGain만큼, 평소 최고속을 넘지 않게
  const instGive=v=>{const cap=vmaxBase(r),d=Math.min(r.instV,k.iGain/KMH/CONFIG.inst.GAIN_T*dt);r.instV-=d;return v<cap?Math.min(cap,v+d):v;};
@@ -820,7 +850,8 @@ function stepRacer(r,dt,ctx){
   const into=steer===r.dDir, counter=steer===-r.dDir;
   // 차체 각도: 진입 동안은 S자 곡선으로 ANGLE까지, 그 뒤에는 키 상태에 따른 목표로 지수 감쇠(최대 속도 제한)
   if(counter||!(inp.drift||into)) r.entry=false;
-  if(r.entry&&r.driftT<DR.ENTRY_T){ const old=r.slipA; r.slipA=r.slip0+(A-r.slip0)*smooth01(r.driftT/DR.ENTRY_T); r.slipV=(r.slipA-old)/dt; }
+  const oldSlip=r.slipA;
+  if(r.entry&&r.driftT<r.entryT){ const old=r.slipA; r.slipA=r.slip0+(A-r.slip0)*smooth01(r.driftT/r.entryT); r.slipV=(r.slipA-old)/dt; }
   else {
    r.entry=false; let target,rate;
    if(counter){target=0;rate=DR.COUNTER_RECOVER;}
@@ -830,10 +861,11 @@ function stepRacer(r,dt,ctx){
    const m=rate*DEG, want=Math.max(-m,Math.min(m,(target-r.slipA)*DR.ANGLE_EASE));
    r.slipV+=(want-r.slipV)*Math.min(1,dt*DR.ANGLE_SMOOTH); r.slipA+=r.slipV*dt;
   }
-  r.slipA=Math.max(0,Math.min(AM,r.slipA));
+  r.slipA=Math.min(Math.max(AM,oldSlip),r.slipA); // 음수 = 아직 이전 방향으로 틀어져 있음(드리프트 연결 중)
   // 진행 방향: 차체가 돌아간 만큼 힘이 실린다
   r.tScale+=((into?1:counter?0.2:inp.drift?0.6:0.35)-r.tScale)*Math.min(1,dt*DR.TURN_SMOOTH);
-  const tScale=r.tScale*Math.min(1,0.35+0.65*r.slipA/A);
+  r.turnOff+=(0.35-r.turnOff)*Math.min(1,dt*DR.TURN_SMOOTH); // 연결 직후에는 이전 방향으로 돌던 힘에서 이어서 부드럽게 넘어온다
+  const tScale=r.tScale*Math.max(-1,Math.min(1,r.turnOff+(1-r.turnOff)*r.slipA/A));
   course-= r.dDir*DR.TURN*k.turn*ts*tScale*dt;
   r.h=course-r.dDir*r.slipA;
   // 감속: 진입 직후는 거의 없고, 이후 초당 45~55km/h. 하한 근처에서는 서서히 멈춤
@@ -841,13 +873,13 @@ function stepRacer(r,dt,ctx){
   if(r.instT<=0) spd-=loss/KMH*Math.max(0,Math.min(1,(spd*KMH-DR.MIN_KMH)/12))*(r.boostT>0?CONFIG.boost.DRIFT_LOSS:1)*dt;
   if(inp.down) spd=Math.max(0,spd-20*dt);
   // 게이지
-  const side=spd*Math.sin(r.slipA);
+  const side=spd*Math.abs(Math.sin(r.slipA));
   if(!r.it&&(r.boosts<2||r.gauge<0.999)){ // 아이템전에는 게이지가 없다
    r.gauge+=CONFIG.drift.GAUGE*k.charge*side*Math.min(1.3,spd/30)*dt;
    if(r.gauge>=1){ if(r.boosts<2){r.boosts++;r.gauge-=1;r.fx.gaugeFull=1;} else r.gauge=0.999; }
   }
   r.slip=r.slipA*r.dDir;
-  if((r.slipA<0.1&&(counter||!inp.drift)&&r.driftT>0.15)||spd<7) endDrift(r,false);
+  if((Math.abs(r.slipA)<0.1&&!r.entry&&(counter||!inp.drift)&&r.driftT>0.15)||spd<7) endDrift(r,false);
   // 가속: 게이지 부스터 · 순부 중이거나, 하한 속도보다 느릴 때만
   if(powered(r)){ if(spd<vmax) spd=Math.min(vmax,spd+k.acc*CONFIG.boost.ACCEL*dt); }
   else if(r.instT>0) spd=instGive(spd);
@@ -972,7 +1004,7 @@ function land(r){
   spd=Math.max(Math.min(spd,CONFIG.drift.MIN_KMH/KMH),spd-J.LAND_LOSS*(r.k.rough??1)/KMH);
   course-=s*J.LAND_TURN*DEG;
   r.vx=Math.sin(course)*spd; r.vz=Math.cos(course)*spd;
-  r.drifting=true; r.dDir=s; r.driftT=CONFIG.drift.ENTRY_T; r.entry=false; r.instRec=0; r.slipV=0; r.tScale=1; r.exitT=0;
+  r.drifting=true; r.dDir=s; r.driftT=CONFIG.drift.ENTRY_T; r.entry=false; r.instRec=0; r.slipV=0; r.tScale=1; r.turnOff=0.35; r.exitT=0; r.shiftT=0; r.cutTap=0; r.chainT=0;
   r.slipA=r.slip0=J.LAND_ANGLE*DEG; r.h=course-s*r.slipA;
   r.stats.drifts++; r.stats.landDrifts=(r.stats.landDrifts||0)+1; r.fx.drift=1; r.fx.landDrift=1;
   if(!r.it)r.gauge+=J.LAND_GAUGE*r.k.charge;
@@ -983,8 +1015,17 @@ function land(r){
 // 게이지 부스터 · 출발 부스터 · 가속 발판 중 하나라도 켜져 있으면 강하게 가속
 function powered(r){return (r.it&&r.it.magT>0)||r.boostT>0||(r.startBoostT||0)>0||(r.padT||0)>0;}
 function copyInp(r){const a=r.inp,b=r.prevInp;b.up=a.up;b.down=a.down;b.left=a.left;b.right=a.right;b.drift=a.drift;b.boost=a.boost;}
+// 드리프트 시작. 지금 차체 각도(반대쪽으로 틀어져 있으면 음수)에서 출발해 새 방향의 ANGLE까지 이어진다
+function startDrift(r,dir,course,chain){
+ const D=CONFIG.drift;
+ r.drifting=true; r.dDir=dir; r.driftT=0; r.stats.drifts++; r.fx.drift=1;
+ r.slipA=r.slip0=-dir*angDiff(r.h,course); r.entry=true; r.slipV=0; r.instRec=0; r.exitT=0; r.shiftT=0; r.cutTap=0; r.chainT=0;
+ r.entryT=Math.max(D.ENTRY_T,1.5*Math.abs(D.ANGLE-r.slip0/DEG)/D.CHAIN_RATE); // smoothstep의 최고 속도는 평균의 1.5배
+ if(chain){ r.turnOff=0; r.stats.chains=(r.stats.chains||0)+1; } else { r.tScale=1; r.turnOff=0.35; }
+}
 function endDrift(r,cut){
  if(!r.drifting)return;
+ r.chainT=CONFIG.drift.CHAIN_T; r.shiftT=0; r.cutTap=0;
  r.drifting=false; r.dDirLast=r.dDir; r.dDir=0; r.recoverT=CONFIG.drift.EXIT_GRIP_T; r.exitT=CONFIG.drift.EXIT_T; // 남은 각도는 지우지 않고 일반 주행 쪽이 이어받는다
  r.instWin=CONFIG.inst.WINDOW; r.instCharges=cut?2:1;
 }
@@ -1082,7 +1123,14 @@ function botThink(r,dt,ctx){
  } else {
   // 드리프트 중: 진행방향(course) 기준으로 목표가 안쪽이면 계속 감고, 바깥이면 정리
   const inside=(da<0?1:-1)===r.dDir, need=Math.abs(da);
-  const left=turnLeft(T,r,course,spd*CONFIG.bot.LOOK_T)*r.dDir, entering=r.entry&&r.driftT<CONFIG.drift.ENTRY_T*0.9;
+  const left=turnLeft(T,r,course,spd*CONFIG.bot.LOOK_T)*r.dDir, entering=r.entry&&r.driftT<r.entryT*0.9;
+  // S자: 이번 코너가 거의 끝났고 곧바로 반대쪽 큰 코너면 드리프트 연결 (반대 방향 + Shift 새로 누르기)
+  const sCorner=cdir===-r.dDir&&reqN>capN*CONFIG.bot.START_REQ&&-left>CONFIG.bot.CHAIN_TURN*DEG;
+  if(sCorner&&b.chainGo===undefined) b.chainGo=Math.random()<D.drift; else if(!sCorner) b.chainGo=undefined;
+  if(b.cutHold>0){ b.cutHold-=dt; inp.drift=0; if(b.cutHold>0) steerTo(-r.dDir); } // 커팅: 반대 방향키만 짧게 눌렀다 뗀다
+  else if(b.ctrHold>0){ b.ctrHold-=dt; steerTo(-r.dDir); } // 커팅할 생각이 없는 역조향은 "톡"이 되지 않게 충분히 누른다
+  else if(sCorner&&b.chainGo&&!inside&&r.driftT>CONFIG.bot.CHAIN_MIN_T){ steerTo(-r.dDir); inp.drift=r.prevInp.drift?0:1; }
+  else
   if(entering&&(inside||need<0.12)){ // 진입은 끝까지: 키를 유지해 45°까지 돌린다
    inp.drift=1; if(inside) steerTo(r.dDir);
   }
@@ -1090,12 +1138,12 @@ function botThink(r,dt,ctx){
    // 톡톡이: 고수 이상은 드리프트를 놓은 상태에서 방향키를 톡톡
    if(!inp.drift&&D.tap>0&&need>0.2&&r.driftT>0.18&&Math.random()<D.tap){ b.tapT=(b.tapT||0)-dt; if(b.tapT<=0){ inp.left=inp.right=0; b.tapT=0.11; } } }
   else if(!inside&&need>0.05){
-   if(Math.random()<D.inst*0.6&&!b.cutTry&&r.driftT>0.6){ steerTo(-r.dDir); inp.drift=r.prevInp.drift?0:1; b.cutTry=true; }
-   else steerTo(-r.dDir);
+   if(Math.random()<D.inst*0.6&&!b.cutTry&&r.driftT>0.6&&!r.prevInp.drift&&!r.prevInp.left&&!r.prevInp.right){ steerTo(-r.dDir); b.cutHold=CONFIG.bot.CUT_HOLD; b.cutTry=true; }
+   else { steerTo(-r.dDir); if(!inp.drift) b.ctrHold=CONFIG.drift.CUT_TAP_T+0.03; }
   }
   if(req>capD*1.12) inp.up=0;
  }
- b.driftCool=(b.driftCool||0)-dt; if(!r.drifting){ b.cutTry=false; b.hold=true; }
+ b.driftCool=(b.driftCool||0)-dt; if(!r.drifting||r.driftT<0.05){ b.cutTry=false; b.hold=true; b.cutHold=0; b.ctrHold=0; }
  // 벽 회피
  if(room<0.9&&vLat>2.5){ if(r.drifting) inp.drift=0; else steerTo(lat>0?-1:1); }
  // 순간 부스터: ↑를 떼었다 다시
@@ -1140,7 +1188,7 @@ function turnLeft(T,r,course,dist){const i=(r.idx+Math.round(dist/T.step))%T.N;r
 function angDiff(a,b){let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d;}
 function respawn(r,T){
  if(r.finished||r.retired)return;
- r.instWin=0;r.instCharges=0;r.instV=0;r.instRec=0;r.entry=false;r.startBoostT=0;r.tapGrip=0;r.slip=0;r.slipA=0;r.slipV=0;r.recoverT=0;r.exitT=0;r.bodyA=0;r.bodyT=0;
+ r.instWin=0;r.instCharges=0;r.instV=0;r.instRec=0;r.entry=false;r.startBoostT=0;r.tapGrip=0;r.slip=0;r.slipA=0;r.slipV=0;r.recoverT=0;r.exitT=0;r.bodyA=0;r.bodyT=0;r.chainT=0;r.shiftT=0;r.cutTap=0;
  r.air=false;r.vy=0;r.airDrift=0;r.rampOn=0;r.padT=0;
  const S=surfOf(T,r),i=surfIdx(r); r.y=S.y[i]; r.x=S.x[i]; r.z=S.z[i]; r.h=Math.atan2(S.tx[i],S.tz[i]); r.bot.cutGo=0; r.vx=r.vz=0; r.drifting=false; r.boostT=0; r.instT=0;
  const q=!r.br&&T.isleOf[i]&&T.isles[T.isleOf[i]-1];if(q&&i>=q.i0-4&&i<=q.i1){const l=q.lat+(r.bot.side||1)*(q.hw+2.6);r.x+=-T.tz[i]*l;r.z+=T.tx[i]*l;} // 분리대 위에서 되살아나지 않게
@@ -2392,7 +2440,7 @@ const SFX={
 function setEngine(spd,on,p=null){
  if(!SND.engGain)return;const C=SND.ctx,t=C.currentTime,f=55+spd*3.6,go=on?1:0,set=(a,v,k=0.06)=>a.setTargetAtTime(v,t,k);
  set(SND.eng[0].frequency,f,0.05);set(SND.eng[1].frequency,f,0.05);set(SND.filt.frequency,400+spd*28,0.05);set(SND.engGain.gain,go*0.045,0.08);
- const air=p&&p.air,slide=p&&p.drifting&&!air?Math.min(1,p.slipA*1.6)*Math.min(1,spd/18):0;
+ const air=p&&p.air,slide=p&&p.drifting&&!air?Math.min(1,Math.abs(p.slipA)*1.6)*Math.min(1,spd/18):0;
  set(SND.skid.v,go*slide*0.2,0.04);set(SND.skid.f,1150+spd*14+slide*350);
  set(SND.wind.v,go*Math.pow(Math.min(1.3,spd/38),2)*(air?0.075:0.035),0.12);
  set(SND.jet.v,p&&(p.boostT>0||p.startBoostT>0||p.padT>0)?go*0.24:0,0.1);
@@ -2994,7 +3042,7 @@ function effects(r,m,dt){
  if(r.drifting&&spd>8){
   for(const s of [-1,1]){const [x,y,z]=rear(s);
    if(Math.random()<0.7)emit(SMOKE,x,y+0.2,z,(Math.random()-0.5)*2-fx*2,1+Math.random(),(Math.random()-0.5)*2-fz*2,0.9,0.9,2.6,C_SMOKE,0.38);
-   if(r.slipA>0.35&&Math.random()<0.35)emit(FIRE,x,y+0.1,z,(Math.random()-0.5)*5-fx*4,2+Math.random()*3,(Math.random()-0.5)*5-fz*4,0.25,0.22,0,r.boosts>=2?C_BLUE:C_SPARK,1);
+   if(Math.abs(r.slipA)>0.35&&Math.random()<0.35)emit(FIRE,x,y+0.1,z,(Math.random()-0.5)*5-fx*4,2+Math.random()*3,(Math.random()-0.5)*5-fz*4,0.25,0.22,0,r.boosts>=2?C_BLUE:C_SPARK,1);
   }
   // 뒷바퀴 두 줄: 직전 위치에서 지금 위치까지 띠를 잇는다
   const now=[-1,1].map(s=>{const [x,,z]=rear(s);return [x,r.y,z];}),last=r.lastSkid;
