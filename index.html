@@ -393,7 +393,7 @@ kbd{display:inline-block;min-width:34px;padding:4px 9px;border-radius:8px;backgr
    ===================================================================== */
 const CONFIG={
  speed:{
-  TOP:[220,226.5,219,215.5,218,219.5,219.5,218,219.5,220,219.5,217.5], // 일반 최고속
+  TOP:[221,227.5,219,217,218,219.5,219.5,218,219.5,220,219.5,217.5], // 일반 최고속
   KMH_PER_MS:5.946,      // 내부 m/s → HUD km/h 환산. TOP을 그대로 두고 이 값을 줄이면 같은 숫자에서 실제로는 더 빨라진다
  },
  drift:{
@@ -446,6 +446,7 @@ const CONFIG={
   RELEASE:36,            // 남은 회전이 이 각도(°) 아래면 키를 놓음
   CHAIN_TURN:28,         // 반대쪽으로 이 각도(°)보다 많이 꺾이는 S자에서 드리프트 연결
   CHAIN_MIN_T:0.3,       // 봇이 연결을 쓰기 전 최소 드리프트 시간(초)
+  CUT_IN:10,             // 지름길 입구까지 이 칸(약 1.5m씩) 안이면 드리프트 중에도 들어갈지 정한다
   CUT_HOLD:0.07,         // 봇이 커팅할 때 반대 방향키를 누르는 시간(초)
  },
  boost:{                 // 게이지 부스터 (순부와 별개)
@@ -1085,7 +1086,7 @@ function cutThink(r,dt,T,D,spd,course){
   if(r.br)b.cutGo=r.br; // 밀려서 들어온 경우에도 끝까지 빠져나간다
   else for(let c=0;c<T.cuts.length;c++){const C=T.cuts[c],k=r.idx-C.i0;
    if(k<-14||k>6){if(b.cutSeen===c+1&&(k<-28||k>40))b.cutSeen=0;continue;}
-   if(b.cutSeen!==c+1&&!r.drifting&&!r.air){b.cutSeen=c+1;if(Math.random()<D.cut)b.cutGo=c+1;}}
+   if(b.cutSeen!==c+1&&(!r.drifting||k>=-CONFIG.bot.CUT_IN)&&!r.air){b.cutSeen=c+1;if(Math.random()<D.cut)b.cutGo=c+1;}}
   if(!b.cutGo)return false; b.cutI=r.br?r.bi:0;
  }
  const C=T.cuts[b.cutGo-1],bi=b.cutI=nearest(C,r.x,r.z,Math.max(12,Math.min(C.N-13,b.cutI)),24),ti=bi+Math.round((5+spd*0.3)/C.step);
