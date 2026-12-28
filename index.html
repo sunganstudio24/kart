@@ -402,6 +402,14 @@ const CONFIG={
   TAP_HOLD_T:0.16,       // 톡톡이 한 번에 각도가 유지되는 시간
   GAUGE:0.030,           // 드리프트로 부스터 게이지가 차는 빠르기
   TAP_GAIN:1.5,          // 톡톡이 한 번에 되찾는 속도(km/h, 최고속까지만)
+  // ── 부드러움(보간) : 클수록 즉각적, 작을수록 부드럽고 둔하다 ──
+  TURN_SMOOTH:10,        // 키를 바꿨을 때 회전력이 목표값을 따라가는 빠르기(1/초)
+  ANGLE_EASE:8,          // 차체 각도가 목표에 가까워질수록 느려지는 정도(1/초). 최대 속도는 위의 RECOVER 값들
+  ANGLE_SMOOTH:20,       // 차체 각도가 변하는 속도 자체의 보간(1/초)
+  EXIT_T:0.15,           // 드리프트가 끝난 뒤 남은 각도가 사라지는 시간(초)
+  CUT_T:0.45,            // 커팅·강한 벽 충돌로 자세가 바로잡힐 때 화면 속 차체가 따라오는 시간(초)
+  EXIT_GRIP_T:0.35,      // 드리프트가 끝난 뒤 접지력이 돌아오는 시간(초)
+  ROLL_SMOOTH:14,        // 차체 좌우 기울기(1/초)
  },
  inst:{                  // 순간부스터(순부) : 드리프트로 잃은 속도를 되찾는 용도
   WINDOW:0.25,           // 드리프트가 끝난 뒤 입력을 받아주는 시간
@@ -740,7 +748,7 @@ function makeRacer(T,id,kartIdx,charIdx,slot,isBot,diff){
   inp:{up:0,down:0,left:0,right:0,drift:0,boost:0}, prevInp:{up:0,down:0,left:0,right:0,drift:0,boost:0},
   // 상태
   drifting:false, dDir:0, driftT:0, slip:0, recoverT:0,
-  gauge:0, boosts:0, boostT:0, instT:0, instWin:0, instCharges:0, instV:0, instRec:0, slipA:0, slip0:0, entry:false, cutFlag:false, tapT:0, tapGrip:0, startBoost:false,
+  gauge:0, boosts:0, boostT:0, instT:0, instWin:0, instCharges:0, instV:0, instRec:0, slipA:0, slipV:0, tScale:1, exitT:0, bodyA:0, bodyA0:0, bodyT:0, slip0:0, entry:false, cutFlag:false, tapT:0, tapGrip:0, startBoost:false,
   wallT:0, lastWall:0, wrong:0, bump:0, fx:{drift:0,inst:0,cut:0,tap:0,boost:0,gaugeFull:0,start:0},
   air:false, vy:0, airT:0, airDrift:0, rampOn:0, padT:0, br:0, bi:0, // br = 지름길 번호+1 (0이면 큰길)
   bot:{lane:(Math.random()-0.5)*0.3, think:0, err:0, errT:0, wantInst:false, instDelay:0, boostHold:0, driftHold:0},
@@ -754,6 +762,9 @@ function fwdOf(r){return [Math.sin(r.h),Math.cos(r.h)];}
 function pressed(r,key){return r.inp[key]&&!r.prevInp[key];}
 
 /* 한 스텝 물리. ctx: {T, t(경주시간), started, catchup(배율)} */
+const smooth01=u=>u<=0?0:u>=1?1:u*u*(3-2*u);
+// 자세를 한 번에 바로잡을 때: 물리(h)는 바로 바꾸고, 화면 속 차체는 차이(bodyA)만큼 남았다가 CUT_T 동안 따라온다
+function snapHeading(r,h){r.bodyA=r.bodyA0=r.bodyA+angDiff(r.h,h);r.bodyT=CONFIG.drift.CUT_T;r.exitT=0;r.h=h;}
 function stepRacer(r,dt,ctx){
  const T=ctx.T,k=r.k,inp=r.inp;
  if(r.retired)return;
@@ -778,10 +789,10 @@ function stepRacer(r,dt,ctx){
   if(r.air){ if(!r.drifting&&steer!==0) r.airDrift=steer; }
   else if(r.drifting&&steer!==0&&steer===-r.dDir&&r.driftT>0.12){
    endDrift(r,true); r.fx.cut=1; r.stats.cuts++;
-   r.h=course+angDiff(r.h,course)*0.35;  // 자세 바로잡기: 미끄러진 각도 65% 정리
+   snapHeading(r,course+angDiff(r.h,course)*0.35);  // 자세 바로잡기: 미끄러진 각도 65% 정리
   } else if(!r.drifting&&steer!==0&&spd>9&&fwdNow>0.7){
    r.drifting=true; r.dDir=steer; r.driftT=0; r.stats.drifts++; r.fx.drift=1;
-   r.slipA=r.slip0=Math.max(0,Math.min(CONFIG.drift.ANGLE*DEG,-r.dDir*angDiff(r.h,course))); r.entry=true; r.instRec=0;
+   r.slipA=r.slip0=Math.max(0,Math.min(CONFIG.drift.ANGLE*DEG,-r.dDir*angDiff(r.h,course))); r.entry=true; r.instRec=0; r.slipV=0; r.tScale=1; r.exitT=0;
   }
  }
 
@@ -807,20 +818,22 @@ function stepRacer(r,dt,ctx){
    const cap=vmaxBase(r); if(spd<cap) spd=Math.min(cap,spd+DR.TAP_GAIN/KMH);
   }
   const into=steer===r.dDir, counter=steer===-r.dDir;
-  // 차체 각도: 진입 동안은 S자 곡선으로 ANGLE까지, 그 뒤에는 키 상태에 따라 일정한 빠르기로
+  // 차체 각도: 진입 동안은 S자 곡선으로 ANGLE까지, 그 뒤에는 키 상태에 따른 목표로 지수 감쇠(최대 속도 제한)
   if(counter||!(inp.drift||into)) r.entry=false;
-  if(r.entry&&r.driftT<DR.ENTRY_T){ const u=r.driftT/DR.ENTRY_T; r.slipA=r.slip0+(A-r.slip0)*u*u*(3-2*u); }
+  if(r.entry&&r.driftT<DR.ENTRY_T){ const old=r.slipA; r.slipA=r.slip0+(A-r.slip0)*smooth01(r.driftT/DR.ENTRY_T); r.slipV=(r.slipA-old)/dt; }
   else {
    r.entry=false; let target,rate;
    if(counter){target=0;rate=DR.COUNTER_RECOVER;}
    else if(inp.drift){target=into?AM:A;rate=r.slipA<A?ANGLE_RATE():DR.OVER_RATE;}
    else if(r.tapGrip>0){target=r.slipA;rate=0;}
    else {target=0;rate=into?DR.DRAG_RECOVER:DR.RECOVER;}
-   const d=target-r.slipA, m=rate*DEG*dt; r.slipA+=Math.abs(d)<=m?d:Math.sign(d)*m;
+   const m=rate*DEG, want=Math.max(-m,Math.min(m,(target-r.slipA)*DR.ANGLE_EASE));
+   r.slipV+=(want-r.slipV)*Math.min(1,dt*DR.ANGLE_SMOOTH); r.slipA+=r.slipV*dt;
   }
   r.slipA=Math.max(0,Math.min(AM,r.slipA));
   // 진행 방향: 차체가 돌아간 만큼 힘이 실린다
-  const tScale=(into?1:counter?0.2:inp.drift?0.6:0.35)*Math.min(1,0.35+0.65*r.slipA/A);
+  r.tScale+=((into?1:counter?0.2:inp.drift?0.6:0.35)-r.tScale)*Math.min(1,dt*DR.TURN_SMOOTH);
+  const tScale=r.tScale*Math.min(1,0.35+0.65*r.slipA/A);
   course-= r.dDir*DR.TURN*k.turn*ts*tScale*dt;
   r.h=course-r.dDir*r.slipA;
   // 감속: 진입 직후는 거의 없고, 이후 초당 45~55km/h. 하한 근처에서는 서서히 멈춤
@@ -843,6 +856,9 @@ function stepRacer(r,dt,ctx){
   r.vx=Math.sin(course)*spd; r.vz=Math.cos(course)*spd;
  } else {
   /* ===== 일반 주행: 차체 회전 + 접지력으로 진행방향이 따라감 ===== */
+  // 드리프트에서 남은 각도: EXIT_T 동안 차체가 진행방향 쪽으로 돌아오며 사라진다
+  if(r.exitT>0){ const E=CONFIG.drift.EXIT_T,a=1-smooth01(1-r.exitT/E); r.exitT=Math.max(0,r.exitT-dt);
+   const b=1-smooth01(1-r.exitT/E); if(a>1e-6) r.h=course+angDiff(r.h,course)*b/a; }
   const fx=Math.sin(r.h),fz=Math.cos(r.h),rx=-fz,rz=fx;
   let vF=r.vx*fx+r.vz*fz, vS=r.vx*rx+r.vz*rz;
   const rateN=PHYS.TURN*k.turn*ts;
@@ -859,13 +875,16 @@ function stepRacer(r,dt,ctx){
   if(!inp.up&&!inp.down&&!boosting&&!insting&&r.instWin<=0) vF-=vF*0.55*dt+Math.sign(vF)*0.8*dt;
   if(vF>vmax) vF-=(vF-vmax)*1.6*dt;
   let grip=PHYS.GRIP;
-  if(r.recoverT>0) grip=PHYS.DRIFT_GRIP_REL+(PHYS.GRIP-PHYS.DRIFT_GRIP_REL)*(1-r.recoverT/0.28);
+  if(r.recoverT>0) grip=PHYS.DRIFT_GRIP_REL+(PHYS.GRIP-PHYS.DRIFT_GRIP_REL)*smooth01(1-r.recoverT/CONFIG.drift.EXIT_GRIP_T);
   const before=Math.abs(vS); vS*=Math.exp(-grip*dt); vF+=(before-Math.abs(vS))*0.30*Math.sign(vF||1);
   r.slip=Math.atan2(vS,Math.max(1,Math.abs(vF)));
   // 새로 바라보는 방향 기준으로 다시 합성
   const fx2=Math.sin(r.h),fz2=Math.cos(r.h);
   r.vx=fx2*vF+(-fz2)*vS; r.vz=fz2*vF+fx2*vS;
  }
+ // 드리프트가 끝난 직후에도 slipA는 화면 속 차체 각도를 그대로 이어서 나타낸다
+ if(!r.drifting) r.slipA=r.recoverT>0||r.bodyT>0?Math.abs(angDiff(r.h+r.bodyA,Math.atan2(r.vx,r.vz))):0;
+ if(r.bodyT>0){ r.bodyT=Math.max(0,r.bodyT-dt); r.bodyA=r.bodyA0*(1-smooth01(1-r.bodyT/CONFIG.drift.CUT_T)); }
  r.recoverT=Math.max(0,r.recoverT-dt); r.tapGrip=Math.max(0,(r.tapGrip||0)-dt);
 
  /* --- 타이머 --- */
@@ -889,7 +908,7 @@ function stepRacer(r,dt,ctx){
    const keep=hit<0.35?1-(0.08+hit*0.35):1-Math.min(0.55,hit*0.8+0.03);
    r.vx*=keep; r.vz*=keep;
    // 스치기(hit<0.35)는 속도만 조금, 드리프트 유지 / 세게 박을 때만 드리프트·순부·부스터 손실
-   if(hit>0.35){ if(r.drifting){ endDrift(r,false); const c2=Math.atan2(r.vx,r.vz); r.h=c2+angDiff(r.h,c2)*0.25; } // 크게 꺾인 채 벽을 향해 끼지 않게 자세를 편다
+   if(hit>0.35){ if(r.drifting){ endDrift(r,false); const c2=Math.atan2(r.vx,r.vz); snapHeading(r,c2+angDiff(r.h,c2)*0.25); } // 크게 꺾인 채 벽을 향해 끼지 않게 자세를 편다
     if(hit>0.5){r.instWin=0; r.instCharges=0;} r.boostT*=0.6; if(r.wallT<=0){r.stats.walls++;r.lastWall=hit;} r.wallT=0.35; }
    const tA=Math.atan2(S.tx[si],S.tz[si]), d=angDiff(tA,r.h);
    if(Math.abs(d)<1.4) r.h+=d*Math.min(1,hit*1.4)*0.35;
@@ -953,7 +972,7 @@ function land(r){
   spd=Math.max(Math.min(spd,CONFIG.drift.MIN_KMH/KMH),spd-J.LAND_LOSS*(r.k.rough??1)/KMH);
   course-=s*J.LAND_TURN*DEG;
   r.vx=Math.sin(course)*spd; r.vz=Math.cos(course)*spd;
-  r.drifting=true; r.dDir=s; r.driftT=CONFIG.drift.ENTRY_T; r.entry=false; r.instRec=0;
+  r.drifting=true; r.dDir=s; r.driftT=CONFIG.drift.ENTRY_T; r.entry=false; r.instRec=0; r.slipV=0; r.tScale=1; r.exitT=0;
   r.slipA=r.slip0=J.LAND_ANGLE*DEG; r.h=course-s*r.slipA;
   r.stats.drifts++; r.stats.landDrifts=(r.stats.landDrifts||0)+1; r.fx.drift=1; r.fx.landDrift=1;
   if(!r.it)r.gauge+=J.LAND_GAUGE*r.k.charge;
@@ -966,7 +985,7 @@ function powered(r){return (r.it&&r.it.magT>0)||r.boostT>0||(r.startBoostT||0)>0
 function copyInp(r){const a=r.inp,b=r.prevInp;b.up=a.up;b.down=a.down;b.left=a.left;b.right=a.right;b.drift=a.drift;b.boost=a.boost;}
 function endDrift(r,cut){
  if(!r.drifting)return;
- r.drifting=false; r.dDirLast=r.dDir; r.dDir=0; r.recoverT=0.28; r.slipA=0;
+ r.drifting=false; r.dDirLast=r.dDir; r.dDir=0; r.recoverT=CONFIG.drift.EXIT_GRIP_T; r.exitT=CONFIG.drift.EXIT_T; // 남은 각도는 지우지 않고 일반 주행 쪽이 이어받는다
  r.instWin=CONFIG.inst.WINDOW; r.instCharges=cut?2:1;
 }
 function ANGLE_RATE(){return CONFIG.drift.ANGLE/CONFIG.drift.ENTRY_T;} // 풀렸던 드리프트를 다시 잡을 때(°/초)
@@ -1121,7 +1140,7 @@ function turnLeft(T,r,course,dist){const i=(r.idx+Math.round(dist/T.step))%T.N;r
 function angDiff(a,b){let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d;}
 function respawn(r,T){
  if(r.finished||r.retired)return;
- r.instWin=0;r.instCharges=0;r.instV=0;r.instRec=0;r.entry=false;r.startBoostT=0;r.tapGrip=0;r.slip=0;r.slipA=0;r.recoverT=0;
+ r.instWin=0;r.instCharges=0;r.instV=0;r.instRec=0;r.entry=false;r.startBoostT=0;r.tapGrip=0;r.slip=0;r.slipA=0;r.slipV=0;r.recoverT=0;r.exitT=0;r.bodyA=0;r.bodyT=0;
  r.air=false;r.vy=0;r.airDrift=0;r.rampOn=0;r.padT=0;
  const S=surfOf(T,r),i=surfIdx(r); r.y=S.y[i]; r.x=S.x[i]; r.z=S.z[i]; r.h=Math.atan2(S.tx[i],S.tz[i]); r.bot.cutGo=0; r.vx=r.vz=0; r.drifting=false; r.boostT=0; r.instT=0;
  const q=!r.br&&T.isleOf[i]&&T.isles[T.isleOf[i]-1];if(q&&i>=q.i0-4&&i<=q.i1){const l=q.lat+(r.bot.side||1)*(q.hw+2.6);r.x+=-T.tz[i]*l;r.z+=T.tx[i]*l;} // 분리대 위에서 되살아나지 않게
@@ -2053,7 +2072,7 @@ function makeKartMesh(kartIdx,charIdx,col=-1){
 function updateKartMesh(m,r,dt,t){
  const u=m.userData,spd=speedOf(r);
  m.position.set(r.x,r.y,r.z);
- m.rotation.order="YXZ"; m.rotation.y=r.h;
+ m.rotation.order="YXZ"; m.rotation.y=r.h+(r.bodyA||0);
  if(r.it){if(r.it.spinT>0){const u=1-r.it.spinT/ITEM_CFG.SPIN;m.rotation.y+=(1-(1-u)*(1-u))*Math.PI*4;m.position.y+=Math.sin(Math.min(1,u*2.2)*Math.PI)*0.9;}if(r.it.trapT>0){u.lift=Math.min(1,(u.lift||0)+dt*4);}else u.lift=Math.max(0,(u.lift||0)-dt*5);if(u.lift>0){m.position.y+=u.lift*(1.1+Math.sin(t*3+r.id)*0.15);m.rotation.y+=Math.sin(t*2+r.id)*0.35*u.lift;}}
  const W=GFX.world; if(W&&W.T){const T=surfOf(W.T,r),ix=surfIdx(r),N=T.N,a=(ix+3)%N,b=(ix-3+N)%N,sl=(T.y[a]-T.y[b])/(6*T.step),dir=Math.sin(r.h)*T.tx[ix]+Math.cos(r.h)*T.tz[ix];
   let pt=-Math.atan(sl*dir);
@@ -2065,7 +2084,8 @@ function updateKartMesh(m,r,dt,t){
  for(const p of u.steerP) p.rotation.y+=((-sr*0.42)-p.rotation.y)*Math.min(1,dt*12);
  // 차체 기울기: 바깥쪽으로 롤
  const rollT=r.drifting?-r.dDir*0.1:-sr*0.05*Math.min(1,spd/20);
- u.roll+=(rollT-u.roll)*Math.min(1,dt*8); u.body.rotation.z=u.roll;
+ const rk=Math.min(1,dt*CONFIG.drift.ROLL_SMOOTH); u.rollT=(u.rollT||0)+(rollT-(u.rollT||0))*rk; // 목표와 실제 값을 모두 보간 → 시작·끝이 부드럽다
+ u.roll+=(u.rollT-u.roll)*rk; u.body.rotation.z=u.roll;
  const bob=Math.sin(t*28+r.id)*0.012*Math.min(1,spd/10)+(r.bump>0?Math.sin(r.bump*40)*0.05:0);
  u.body.position.y=bob; r.bump=Math.max(0,(r.bump||0)-dt);
  u.head.rotation.z=-u.roll*0.6; u.head.rotation.y+=((sr*0.25)-u.head.rotation.y)*Math.min(1,dt*6);

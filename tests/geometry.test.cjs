@@ -7,7 +7,7 @@ function stats(mesh){mesh.updateMatrixWorld(true);const groups={};mesh.traverse(
 const T=before.buildTrack(before.TRACKS[0]);
 for(let kart=0;kart<1;kart++)for(let char=0;char<8;char++){
  const b=before.makeKartMesh(kart,char),a=after.makeKartMesh(kart,char);
- for(const animated of [false,true]){if(animated){const r=before.makeRacer(T,0,kart,char,0,false,0);Object.assign(r,{vx:20,vz:5,drifting:true,dDir:1,boostT:2});r.inp.right=1;before.updateKartMesh(b,r,.1,2);after.updateKartMesh(a,r,.1,2);}
+ for(const animated of [false,true]){if(animated){const r=before.makeRacer(T,0,kart,char,0,false,0);Object.assign(r,{vx:20,vz:5,drifting:true,dDir:1,boostT:2});r.inp.right=1;for(let i=0;i<200;i++){before.updateKartMesh(b,r,.05,2);after.updateKartMesh(a,r,.05,2);} /* 기울기 보간이 끝난 뒤의 모양을 비교 */ }
   const x=stats(b),y=stats(a);assert.deepEqual(Object.keys(x).sort(),Object.keys(y).sort());for(const key in x){assert.equal(x[key].n,y[key].n);for(const name of ['sum','sq','bounds'])for(let i=0;i<x[key][name].length;i++)assert(Math.abs(x[key][name][i]-y[key][name][i])<Math.max(.001,Math.abs(x[key][name][i])*1e-6),`${kart}/${char}/${name}`);}
  }
 }
