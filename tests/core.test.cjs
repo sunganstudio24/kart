@@ -77,6 +77,15 @@ test('a new drift starts with one press right after the previous one ends',()=>{
 });
 test('long drift falls to about 141 km/h and no further',()=>{const d=driftRun(0,4,true);assert(Math.abs(d.at(2.2).v-141)<9,d.at(2.2).v);assert(Math.min(...d.rows.slice(0,480).map(x=>x.v))>138);});
 test('instant boost is ignored after the 0.25 s window',()=>{const T=a.buildTrack(a.TRACKS[0]),r=a.makeRacer(T,0,0,0,0,false,0);r.instWin=.25;r.instCharges=1;r.vz=20;for(let i=0;i<32;i++){r.inp.up=0;a.stepRacer(r,1/120,{T,started:true});}r.inp.up=1;a.stepRacer(r,1/120,{T,started:true});assert.equal(r.stats.insts,0);});
+test('boosting through a deep drift loses speed; short drifts and taps keep it; plain drift is unchanged',()=>{
+ const go=(boost,keys)=>{const N=4000,f=v=>new Float32Array(N).fill(v),T={N,step:1.5,L:6000,x:f(0),z:Float32Array.from({length:N},(_,i)=>i*1.5),y:f(0),w:f(1e5),tx:f(0),tz:f(1),cur:f(0),lcur:f(0),line:f(0)};
+  const r=a.makeRacer(T,0,0,0,0,false,0),K=a.CONFIG.speed.KMH_PER_MS;Object.assign(r,{x:0,z:1500,idx:1000,h:0,vx:0,vz:boost?295/K:r.k.vmax,boostT:boost?3:0});
+  for(let n=0;n<288;n++){Object.assign(r.inp,{up:1,down:0,left:0,right:0,drift:0,boost:0},keys(n/120,n));a.stepRacer(r,1/120,{T,started:true});}return a.speedOf(r)*K;};
+ const hold=()=>({right:1,drift:1}),held=go(true,hold);assert(held>200&&held<225,held);
+ assert(go(true,t=>t<.6?hold():{})>290);
+ const tap=go(true,(t,n)=>t<.55?hold():{right:n%20<10?1:0});assert(tap>270&&tap<=296,tap);
+ assert(go(false,hold)<145);
+});
 test('gauge boosters stay within 280-349 km/h and above normal top speed',()=>{for(const k of a.KARTS){const v=k.vmax*k.bPow*a.CONFIG.speed.KMH_PER_MS;assert(v>=280&&v<=349,k.name+v);assert(k.iGain>=35&&k.iGain<=50);}});
 // 점프대 · 착지 드리프트 · 가속 발판 (모래바람 협곡)
 function rampRun(landDrift){

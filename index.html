@@ -317,7 +317,7 @@ kbd{display:inline-block;min-width:34px;padding:4px 9px;border-radius:8px;backgr
   <div><b>순간 부스터</b>드리프트가 끝나는 순간 ↑를 떼었다가 다시 누르기. 0.25초 안에 눌러야 해요. 드리프트로 잃은 속도를 되찾아 줘요.</div>
   <div><b>드리프트 연결</b>드리프트 중에 반대 방향키 + Shift. 끊지 않고 바로 반대쪽 드리프트로 넘어가요. S자 코너에서 쓰세요.</div>
   <div><b>커팅</b>드리프트 중 Shift는 놓고 반대 방향키만 톡. 자세를 바로잡으면서 순간 부스터를 2번 쓸 수 있어요.</div>
-  <div><b>톡톡이 (끌기)</b>드리프트 중 Shift는 놓고 같은 방향키를 톡톡 두드리기. 미끄러짐을 유지하면서 속도가 덜 줄어요.</div>
+  <div><b>톡톡이 (끌기)</b>드리프트 중 Shift는 놓고 같은 방향키를 톡톡 두드리기. 미끄러짐을 유지하면서 속도가 덜 줄어요. 부스터 중에 크게 꺾으면 느려지니 톡톡이로 속도를 지키세요.</div>
   <div><b>연타 드리프트</b>드리프트 → 끝나자마자 다시 드리프트하면서 ↑ 다시 누르기를 반복. 순간 부스터가 계속 이어져요.</div>
   <div><b>출발 부스터</b>카운트다운이 끝나기 직전(GO 0.25초 전)에 ↑. 너무 일찍 누르면 실패해요.</div>
   <div><b>지름길</b>주황색 "지름길" 간판이 있는 좁은 흙길. 거리는 짧지만 바닥이 거칠어서 느려져요. 부스터를 아껴 뒀다가 지름길에서 쓰면 느려지지 않아요.</div>
@@ -453,7 +453,10 @@ const CONFIG={
   TOP:[295,308,292,313,288,304, 300,299,298,303,312,292], // 부스터 최고속
   TIME:[3.0,2.9,2.8,2.9,2.9,2.8, 2.8,2.9,2.9,3.0,2.0,4.7], // 지속 시간
   ACCEL:2.6,             // 부스터 중 가속 배율
-  DRIFT_LOSS:0.5,        // 부스터 중 드리프트할 때 감속 비율
+  // 부스터 중 크게 꺾으면(차체 각도 DRIFT_ANGLE 이상) 부스터가 밀어 주지 않고 느려진다. 짧게 꺾거나 톡톡이로 속도를 지킨다
+  DRIFT_ANGLE:25,        // 이 각도(°)부터 부스터 가속이 끊긴다
+  DRIFT_LOSS:0.8,        // 부스터 중 드리프트할 때 감속 비율(평소 드리프트 감속 = 1)
+  TAP_GAIN:7,            // 부스터 중 톡톡이 한 번에 되찾는 속도(km/h, 부스터 최고속까지만)
  },
  flow:{                  // 한 판 흐름(초)
   LOADING:2.6,           // 로딩 화면 최소 시간
@@ -857,7 +860,7 @@ function stepRacer(r,dt,ctx){
   const DR=CONFIG.drift, A=DR.ANGLE*DEG, AM=DR.ANGLE_MAX*DEG;
   if(pressed(r,r.dDir>0?"right":"left")&&r.driftT>0.15&&r.slipA>0.1&&spd>14){
    r.tapGrip=DR.TAP_HOLD_T; r.fx.tap=1; r.stats.taps=(r.stats.taps||0)+1;
-   const cap=vmaxBase(r); if(spd<cap) spd=Math.min(cap,spd+DR.TAP_GAIN/KMH);
+   const bt=r.boostT>0,cap=bt?vmax:vmaxBase(r); if(spd<cap) spd=Math.min(cap,spd+(bt?CONFIG.boost.TAP_GAIN:DR.TAP_GAIN)/KMH);
   }
   const into=steer===r.dDir, counter=steer===-r.dDir;
   // 차체 각도: 진입 동안은 S자 곡선으로 ANGLE까지, 그 뒤에는 키 상태에 따른 목표로 지수 감쇠(최대 속도 제한)
@@ -893,7 +896,8 @@ function stepRacer(r,dt,ctx){
   r.slip=r.slipA*r.dDir;
   if((Math.abs(r.slipA)<0.1&&!r.entry&&(counter||!inp.drift)&&r.driftT>0.15)||spd<7) endDrift(r,false);
   // 가속: 게이지 부스터 · 순부 중이거나, 하한 속도보다 느릴 때만
-  if(powered(r)){ if(spd<vmax) spd=Math.min(vmax,spd+k.acc*CONFIG.boost.ACCEL*dt); }
+  const cutOff=r.boostT>0&&r.slipA>CONFIG.boost.DRIFT_ANGLE*DEG&&!otherPower(r); // 크게 꺾은 동안에는 게이지 부스터가 밀어 주지 못한다
+  if(powered(r)&&!cutOff){ if(spd<vmax) spd=Math.min(vmax,spd+k.acc*CONFIG.boost.ACCEL*dt); }
   else if(r.instT>0) spd=instGive(spd);
   else if(inp.up&&spd*KMH<DR.MIN_KMH) spd+=k.acc*0.5*dt;
   if(spd>vmax) spd-=(spd-vmax)*1.6*dt;
@@ -1025,7 +1029,8 @@ function land(r){
  r.airDrift=0;
 }
 // 게이지 부스터 · 출발 부스터 · 가속 발판 중 하나라도 켜져 있으면 강하게 가속
-function powered(r){return (r.it&&r.it.magT>0)||r.boostT>0||(r.startBoostT||0)>0||(r.padT||0)>0;}
+function otherPower(r){return (r.it&&r.it.magT>0)||(r.startBoostT||0)>0||(r.padT||0)>0;}
+function powered(r){return r.boostT>0||otherPower(r);}
 function copyInp(r){const a=r.inp,b=r.prevInp;b.up=a.up;b.down=a.down;b.left=a.left;b.right=a.right;b.drift=a.drift;b.boost=a.boost;}
 // 드리프트 시작. 지금 차체 각도(반대쪽으로 틀어져 있으면 음수)에서 출발해 새 방향의 ANGLE까지 이어진다
 function startDrift(r,dir,course,chain){
