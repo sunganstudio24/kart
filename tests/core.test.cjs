@@ -49,6 +49,12 @@ for(let kart=0;kart<a.KARTS.length;kart++)test('drift entry, deceleration and in
  assert(d.rows.every(x=>x.v<=v0+.01));assert(d.at(d.end+1).v>v0-1.5);
  const no=driftRun(kart,1.2,false);assert.equal(no.insts,0);assert(no.at(d.end+.5).v<d.at(d.end+.5).v-10);
 });
+test('bot characters are uniform over all characters, duplicates allowed, room picks kept',()=>{
+ const n=a.CHARS.length,c=Array(n).fill(0);let same=0,dup=0;const G=800;
+ for(let g=0;g<G;g++){const R=a.makeRace(0,1,{kart:0,char:3},7,2),b=R.rs.slice(1).map(r=>r.char);b.forEach(x=>c[x]++);if(b.includes(3))same++;if(new Set(b).size<7)dup++;assert.equal(new Set(R.rs.map(r=>r.name)).size,8);assert.equal(new Set(R.rs.map(r=>r.color)).size,8);}
+ const e=G*7/n;assert(c.every(x=>Math.abs(x-e)<e*.12),c.join());assert(same>0&&dup>0);
+ const R=a.makeRace(0,1,{kart:0,char:3},2,2,0,{bots:[{c:3,k:-1,d:2},{c:3,k:-1,d:2}]});assert.deepEqual([...R.rs.map(r=>r.char)],[3,3,3]);
+});
 // 드리프트 연결·커팅: keys(t)가 입력을 정하고, 넓은 가상 트랙에서 물리만 확인
 function keyRun(keys,sec){
  const N=4000,f=v=>new Float32Array(N).fill(v),T={N,step:1.5,L:6000,x:f(0),z:Float32Array.from({length:N},(_,i)=>i*1.5),y:f(0),w:f(1e5),tx:f(0),tz:f(1),cur:f(0),lcur:f(0),line:f(0)};

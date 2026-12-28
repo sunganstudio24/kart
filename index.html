@@ -1361,15 +1361,13 @@ function itemThink(R,r,dt){
 function makeRace(trackIdx,laps,player,bots,diff,mode=0,cfg=null){
  const T=TRACK_CACHE[trackIdx]||(TRACK_CACHE[trackIdx]=buildTrack(TRACKS[trackIdx]));
  const total=1+bots, slots=[...Array(total).keys()].sort(()=>Math.random()-0.5), rs=[];
- const usedChars=new Set([player.char]);
  rs.push(makeRacer(T,0,player.kart,player.char,slots[0],false,0)); rs[0].name="나";
  for(let i=1;i<total;i++){
-  const bc=cfg&&cfg.bots&&cfg.bots[i-1];let c;
-  if(bc&&bc.c>=0&&CHARS[bc.c])c=bc.c; else {do{c=Math.floor(Math.random()*CHARS.length);}while(usedChars.has(c)&&usedChars.size<CHARS.length);}
-  usedChars.add(c);
+  const bc=cfg&&cfg.bots&&cfg.bots[i-1];
+  const c=bc&&bc.c>=0&&CHARS[bc.c]?bc.c:Math.floor(Math.random()*CHARS.length); // 대기실에서 지정한 캐릭터가 아니면 전체에서 균등하게(중복 허용)
   const kk=bc&&bc.k>=0&&KARTS[bc.k]?bc.k:Math.floor(Math.random()*KARTS.length);
   const r=makeRacer(T,i,kk,c,slots[i],true,bc&&bc.d!=null?bc.d:diff);
-  r.name=CHARS[c].name; rs.push(r);
+  r.name="봇"+i; rs.push(r); // 같은 캐릭터가 여럿이어도 구분되는 이름
  }
  assignColors(rs,player.color>=0?player.color:0,mode,cfg&&cfg.teams);
  const item=!!(cfg&&cfg.item);if(item)for(const r of rs)r.it=newIt();
@@ -2669,7 +2667,7 @@ function setPreview(k,c,col){ // 나 + 봇 줄을 현재 설정에 맞춘다. �
  const team=SEL.mode===1,key=k+":"+c+":"+col; if(PV.key!==key&&LU.list[0])LU.list[0].key="";
  PV.key=key; PV.kart=setLineup(0,key,k,c,col,"나");
  const bs=SEL.slots.map((b,i)=>b&&{b,i}).filter(Boolean);
- bs.forEach(({b,i},n)=>{const t=team&&PALETTE[b.t]?b.t:-1;setLineup(n+1,[i,b.k,b.c,t].join(":"),Math.max(0,b.k),b.c,t,b.c<0?"봇 "+(n+1):CHARS[b.c].name);LU.list[n+1].slot=i+1;});
+ bs.forEach(({b,i},n)=>{const t=team&&PALETTE[b.t]?b.t:-1;setLineup(n+1,[i,b.k,b.c,t].join(":"),Math.max(0,b.k),b.c,t,"봇"+(n+1));LU.list[n+1].slot=i+1;});
  for(const o of LU.list.splice(bs.length+1))disposeObjects([o.m,o.tag]);
 }
 const smooth=(a,b,dt,k=6)=>a+(b-a)*Math.min(1,dt*k);
