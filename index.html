@@ -123,13 +123,22 @@ kbd{display:inline-block;min-width:34px;padding:4px 9px;border-radius:8px;backgr
 .islot small{position:absolute;left:calc(var(--u)*.8);bottom:calc(var(--u)*.4);font-size:calc(var(--u)*2);opacity:0}.islot.on small{opacity:1}.islot.next{width:calc(var(--u)*9);height:calc(var(--u)*9);opacity:.85}
 .center-msg{position:absolute;left:50%;top:34%;z-index:5;transform:translate(-50%,-50%);text-align:center;font-size:calc(var(--u)*17);line-height:1;white-space:nowrap;-webkit-text-stroke:calc(var(--u)*.9) #14213d;paint-order:stroke fill;text-shadow:0 calc(var(--u)*.9) 0 rgba(0,0,0,.35)}
 .center-msg.small{font-size:calc(var(--u)*13);animation:slam .3s cubic-bezier(.2,1.6,.4,1)}
+.center-msg.huge{font-size:calc(var(--u)*19);animation:slam .3s cubic-bezier(.2,1.6,.4,1)}
 @keyframes slam{0%{transform:translate(-50%,-50%) scale(2);opacity:0}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
 .pop{position:absolute;left:50%;top:47%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px}
 .pop div{font-size:calc(var(--u)*3.8);white-space:nowrap;text-shadow:0 3px 0 rgba(0,0,0,.45);animation:pop .9s ease-out forwards}
 .pop div.blue{color:#8fe0ff}.pop div.orange{color:#ffc04d}.pop div.green{color:#8affb4}
 @keyframes pop{0%{opacity:0;transform:scale(.6) translateY(10px)}15%{opacity:1;transform:scale(1.12)}30%{transform:scale(1)}100%{opacity:0;transform:translateY(-34px)}}
 .warn{position:absolute;left:50%;top:19%;transform:translateX(-50%);white-space:nowrap;font-size:calc(var(--u)*6);color:#ff4f5e;text-shadow:0 3px 0 #fff}
-.retire{position:absolute;left:50%;top:calc(var(--u)*3);transform:translateX(-50%);white-space:nowrap;background:rgba(220,40,60,.88);padding:calc(var(--u)*.8) calc(var(--u)*2.4);border-radius:99px;font-size:calc(var(--u)*3)}
+.retire{position:absolute;left:50%;top:calc(var(--u)*3);transform:translateX(-50%);white-space:nowrap;background:rgba(10,20,45,.72);padding:calc(var(--u)*.7) calc(var(--u)*2.2);border-radius:99px;font-size:calc(var(--u)*2.6)}
+/* 1등 도착 후 내가 아직 달리는 중일 때의 큰 카운트다운 */
+.endcd{position:absolute;left:50%;top:calc(var(--u)*2);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;white-space:nowrap;word-break:keep-all}
+.endcd small{font-size:calc(var(--u)*3);line-height:1.15}
+.endcd b{font-weight:400;font-size:calc(var(--u)*13.5);line-height:.95;font-variant-numeric:tabular-nums;-webkit-text-stroke:calc(var(--u)*.8) #14213d;paint-order:stroke fill;animation:endtick .34s ease-out}
+.endcd.hot b{color:#ff3b4a;-webkit-text-stroke-color:#fff}.endcd.hot small{color:#ffb3b8}
+@keyframes endtick{0%{transform:scale(1)}35%{transform:scale(1.2)}100%{transform:scale(1)}}
+/* 카운트다운·대기 문구가 떠 있는 동안 아이템 알림은 그 아래로 내린다 */
+#hEnd:not(.hide)~#hFeed{top:calc(var(--u)*19)}#hRetire:not(.hide)~#hFeed{top:calc(var(--u)*9)}
 /* 공격 경고: 내 카트를 향하는 빨간 화살표 3개 (위치는 showAttackWarn이 카트 화면 좌표로 맞춤) */
 #hAttack{position:absolute;left:0;top:0;width:0;height:0}
 #hAttack i{position:absolute;width:calc(var(--u)*8);height:calc(var(--u)*8);margin:calc(var(--u)*-4);background:#ff2638;clip-path:polygon(50% 100%,0 42%,30% 42%,30% 0,70% 0,70% 42%,100% 42%);filter:drop-shadow(0 0 6px #fff);animation:atk .36s ease-in-out infinite alternate}
@@ -338,6 +347,7 @@ kbd{display:inline-block;min-width:34px;padding:4px 9px;border-radius:8px;backgr
  <div class="pop" id="hPop"></div>
  <div class="warn hide" id="hWarn">역주행!</div>
  <div class="retire hide" id="hRetire"></div>
+ <div class="endcd hide" id="hEnd"><small>경기 종료까지</small><b></b></div>
  <div id="hHead" class="hide"><span></span></div>
  <div id="hMarks"></div>
  <div id="hScope" class="hide"><i></i></div>
@@ -449,6 +459,7 @@ const CONFIG={
   INTRO:4,               // 출발선 레이서 소개
   COUNT:3,               // 카운트다운 3→2→1
   END_WAIT:10,           // 1등 도착 후 경기 종료까지
+  END_HOT:5,             // 종료 카운트다운이 빨간색 + 비프음으로 바뀌는 남은 초
   END_MSG:2.4,           // "경기 종료" 문구
   RESULT:15,             // 결과 화면 (0이 되면 대기실로)
   FINISH_SPEED:0.55,     // 완주한 카트의 서행 속도 비율
@@ -2785,7 +2796,7 @@ function buildRace(){
  makeItemFx();
  for(const r of RACE.rs){r.lastSkid=null;r.wallSeen=0;}
  prepMinimap();prepHUD();headMsg("");bigT=0;$("hCenter").className="center-msg hide";
- hide("hRetire");hide("hWarn");$("hPop").innerHTML="";
+ hide("hRetire");hide("hEnd");hide("hWarn");$("hPop").innerHTML="";
  clearPodium();
  // 소개 화면 첫 프레임이 끊기지 않게 로딩 중에 셰이더를 미리 준비
  GFX.renderer.compile(GFX.scene,GFX.camera);
@@ -2947,7 +2958,10 @@ function updateHUD(dt){
  // 역주행
  $("hWarn").classList.toggle("hide",!(p.wrong>70&&!p.finished));
  // 종료까지 남은 시간 (1등 도착 후)
- if(R.retireLeft>=0&&!R.over){show("hRetire");$("hRetire").textContent=(p.finished?"남은 레이서를 기다리는 중 · ":"경기 종료까지 ")+Math.ceil(R.retireLeft)+"초";} else hide("hRetire");
+ const left=R.retireLeft>=0&&!R.over?Math.ceil(R.retireLeft):0, racing=left>0&&!p.finished;
+ $("hEnd").classList.toggle("hide",!racing);$("hRetire").classList.toggle("hide",!(left>0&&p.finished));
+ if(racing&&left!==R.endNum){R.endNum=left;const hot=left<=CONFIG.flow.END_HOT,b=document.createElement("b");b.textContent=left;$("hEnd").lastElementChild.replaceWith(b);$("hEnd").classList.toggle("hot",hot);if(hot)beep(880,0.09);} // 숫자를 새로 끼워 애니메이션을 다시 시작
+ else if(left>0&&p.finished)$("hRetire").textContent="남은 레이서를 기다리는 중 · "+left+"초";
  // 이벤트 문구
  const fx=p.fx;
  if(fx.start){popMsg("출발 부스터!","blue");SFX.start();}
@@ -2965,7 +2979,7 @@ function updateHUD(dt){
  if(p.lap!==lastLap&&!p.finished){lastLap=p.lap; if(p.lap===R.laps-1&&R.laps>1)bigMsg("마지막 바퀴","#ffd23f",1.8); else if(p.lap>0)popMsg((p.lap+1)+"바퀴째","blue"); beep(760,0.12);}
  // 결승
  if(p.finished&&!finishShown){finishShown=true;p.boostT=0;headMsg("완주",true);p.diff=3;p.autoPilot=true;beep(660,0.15);setTimeout(()=>beep(990,0.3),160);}
- if(R.over&&resultTimer>0&&resultTimer<=CONFIG.flow.END_MSG&&!R.endShown){R.endShown=true;headMsg("");bigMsg("경기 종료","#fff",CONFIG.flow.END_MSG+1);beep(440,0.4);}
+ if(R.over&&resultTimer>0&&resultTimer<=CONFIG.flow.END_MSG&&!R.endShown){R.endShown=true;headMsg("");if(p.finished)bigMsg("경기 종료","#fff",CONFIG.flow.END_MSG+1);else{bigMsg("리타이어","#ff5a66",CONFIG.flow.END_MSG+1);$("hCenter").className="center-msg huge";}beep(p.finished?440:220,0.4);}
  $("speedlines").style.opacity=(p.boostT>0||p.startBoostT>0||p.padT>0||(p.it&&p.it.magT>0))&&!p.finished?0.9:0;
 }
 let bigT=0;

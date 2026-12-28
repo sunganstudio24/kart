@@ -35,9 +35,10 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   for(const [width,height] of [[1280,720],[1920,1080]]){await page.setViewportSize({width,height});await page.waitForTimeout(250);
    assert.deepEqual(await page.evaluate(()=>{const b=[...document.querySelectorAll('#hud [data-hud]')].map(e=>e.getBoundingClientRect()),bad=[];b.forEach((a,i)=>{if(a.left<0||a.top<0||a.right>innerWidth||a.bottom>innerHeight)bad.push(i);b.slice(i+1).forEach((c,j)=>{if(a.left<c.right&&c.left<a.right&&a.top<c.bottom&&c.top<a.bottom)bad.push([i,i+1+j]);});});return bad;}),[]);}
   await page.setViewportSize({width:1280,height:720});console.log('PASS HUD boxes do not overlap at 1280x720 and 1920x1080');
-  // 내가 완주하지 못한 경우: 1등 도착 후 END_WAIT초 → 경기 종료 → 결과 → 대기실
+  // 내가 완주하지 못한 경우: 1등 도착 후 END_WAIT초 → 리타이어 → 결과 → 대기실
   await page.evaluate(()=>{CONFIG.flow.END_WAIT=1;CONFIG.flow.END_MSG=.4;CONFIG.flow.RESULT=1.5;RACE.started=true;const b=RACE.rs[1];b.finished=true;b.finishT=RACE.t;});
-  await page.waitForFunction(()=>RACE.endShown&&document.getElementById('hCenter').textContent==='경기 종료');await state('result');
+  await page.waitForFunction(()=>document.querySelector('#hEnd:not(.hide).hot b')?.textContent==='1'); // 큰 카운트다운
+  await page.waitForFunction(()=>RACE.endShown&&document.getElementById('hCenter').textContent==='리타이어'&&document.getElementById('hEnd').classList.contains('hide'));await state('result');
   assert.equal(await page.textContent('#rRank'),'RETIRE');assert.equal(await page.locator('#rTable tr').count(),9);await state('menu');
   assert.deepEqual(await page.evaluate(()=>[RACE,MESHES.length,TAGS.length,INSTFX.length,GFX.world,PD.scene]),[null,0,0,0,null,null]);console.log('PASS retire, end message, result, automatic return and cleanup');
   // 봇 고르기 창: 고르면 바로 반영, 왼쪽 카드를 가리지 않음, Esc로 닫고 초점 복귀, 열린 동안 Enter로 출발하지 않음
